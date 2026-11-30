@@ -532,7 +532,7 @@ function OrderDetails() {
                             </div>
                             <div style={{ marginTop: 12, padding: '8px 12px', background: order.paymentStatus === 'Paid' ? '#f0fff4' : '#fff9e6', borderRadius: 6, border: order.paymentStatus === 'Paid' ? '1px solid #bbf7d0' : '1px solid #fef08a' }}>
                                 <small style={{ color: order.paymentStatus === 'Paid' ? '#2e7d32' : '#854d0e', fontWeight: 600 }}>
-                                    {order.paymentStatus === 'Paid' ? '✔' : '⏳'} {order.paymentMethod || 'Razorpay'}: ₹{fmt(order.totalAmount)} ({order.paymentStatus || 'Pending'})
+                                    {order.paymentStatus === 'Paid' ? '✔' : '⏳'} {order.paymentMethod === 'ONLINE' || order.paymentMethod === 'Card' ? 'Online' : order.paymentMethod || 'Online'}: ₹{fmt(order.totalAmount)} ({order.paymentStatus || 'Pending'})
                                 </small>
                             </div>
                             {order.paymentStatus !== 'Paid' && currentStatus !== 'Cancelled' && (
@@ -540,11 +540,11 @@ function OrderDetails() {
                                     <button
                                         type="button"
                                         className="btn btn-primary w-100 fw-bold py-2 d-flex align-items-center justify-content-center"
-                                        style={{ backgroundColor: '#2874F0', borderColor: '#2874F0', borderRadius: 6 }}
+                                        style={{ backgroundColor: '#2874F0', borderColor: '#2874F0', borderRadius: 8, padding: '12px' }}
                                         onClick={handleRetryPayment}
                                     >
-                                        <i className="las la-credit-card me-2 fs-5"></i>
-                                        Pay ₹{fmt(order.totalAmount)} with Razorpay
+                                        <i className="las la-lock me-2 fs-5"></i>
+                                        Pay ₹{fmt(order.totalAmount)} Securely Online
                                     </button>
                                 </div>
                             )}

@@ -7,7 +7,6 @@ import 'react-toastify/dist/ReactToastify.css';
 import Modal from 'react-modal';
 import Supercoin from '../assets/img/super_coin_icon.png';
 import { initiateRazorpayPayment } from '../utils/payment';
-import './Checkout.css';
 
 Modal.setAppElement('#root');
 
@@ -77,18 +76,15 @@ function Checkout() {
 
   const calculateOriginalTotal = () => {
     return cart.reduce((total, item) => {
-      const regularPrice = Number(item.product?.price || item.price || 0);
-      const salePrice = Number(item.product?.newPrice || item.newPrice || 0);
-      const effectiveOriginal = regularPrice > salePrice ? regularPrice : salePrice;
-      return total + effectiveOriginal * (item.quantity || 1);
+      const originalPrice = item.product?.price || item.price || 0;
+      return total + originalPrice * item.quantity;
     }, 0);
   };
 
   const calculateSavings = () => {
     const originalTotal = calculateOriginalTotal();
-    const currentTotal = calculateTotal();
-    const rawSavings = originalTotal > currentTotal ? (originalTotal - currentTotal) + (Number(discount) || 0) : (Number(discount) || 0);
-    return Math.max(0, Math.round(rawSavings * 10) / 10);
+    const discountedTotal = calculateTotal();
+    return originalTotal - discountedTotal + discount;
   };
 
   const validateForm = () => {
@@ -522,256 +518,320 @@ function Checkout() {
                 </div>
               </div>
 
-              {/* Order Summary & Payment Section */}
+              {/* Order Summary */}
               <div className="col-lg-5">
-                <div className="checkout-card" style={{ position: 'sticky', top: '100px' }}>
-                  <div className="checkout-card-header">
-                    <h3 className="checkout-card-title">
-                      <i className="las la-shopping-bag" style={{ color: '#2874F0', fontSize: '22px' }}></i>
-                      Order Summary
-                    </h3>
-                    <span className="badge bg-light text-dark border px-2 py-1" style={{ fontSize: '12px' }}>
-                      {cart.length} {cart.length === 1 ? 'Item' : 'Items'}
-                    </span>
-                  </div>
-
-                  <div className="checkout-card-body">
-                    {/* Item list */}
-                    <div style={{ maxHeight: '200px', overflowY: 'auto', marginBottom: '16px', paddingRight: '4px' }}>
+                <div className="tp-checkout-place white-bg">
+                  <h3 className="tp-checkout-place-title">Your Order</h3>
+                  <div className="tp-order-info-list">
+                    <ul>
+                      <li className="tp-order-info-list-header">
+                        <h4>Product</h4>
+                        <h4>Total</h4>
+                      </li>
                       {cart.map((item, index) => (
-                        <div key={index} className="d-flex justify-content-between align-items-center py-2 border-bottom">
-                          <div style={{ maxWidth: '70%' }}>
-                            <p className="mb-0 fw-semibold text-truncate" style={{ fontSize: '14px', color: '#1a1a1a' }}>
-                              {item.product?.name || item.name}
-                            </p>
-                            <small className="text-muted">Qty: {item.quantity}</small>
-                          </div>
-                          <span className="fw-bold" style={{ fontSize: '14px', color: '#1a1a1a' }}>
-                            ₹{((item.product?.newPrice || item.newPrice || 0) * item.quantity).toLocaleString('en-IN')}
-                          </span>
-                        </div>
+                        <li key={index} className="tp-order-info-list-desc">
+                          <p>{item.product.name} <span> x {item.quantity}</span></p>
+                          <span>₹{item.product.newPrice * item.quantity}</span>
+                        </li>
                       ))}
-                    </div>
-
-                    {/* Breakdown */}
-                    <div className="order-summary-item">
-                      <span>Subtotal</span>
-                      <span className="fw-semibold">₹{calculateTotal().toLocaleString('en-IN')}</span>
-                    </div>
-
-                    {shippingCharges > 0 && (
-                      <div className="order-summary-item">
-                        <span>Shipping Charges</span>
-                        <span className="fw-semibold">₹{shippingCharges}</span>
-                      </div>
-                    )}
-
-                    {discount > 0 && (
-                      <div className="order-summary-item" style={{ color: '#2b8a3e' }}>
-                        <span>Special Discount</span>
-                        <span className="fw-bold">-₹{Number(discount).toLocaleString('en-IN')}</span>
-                      </div>
-                    )}
-
-                    {deliveryCharges > 0 && (
-                      <div className="order-summary-item">
-                        <span>Delivery Charges</span>
-                        <span className="fw-semibold">₹{deliveryCharges}</span>
-                      </div>
-                    )}
-
-                    {packagingFee > 0 && (
-                      <div className="order-summary-item">
-                        <span>Secured Packaging</span>
-                        <span className="fw-semibold">₹{packagingFee}</span>
-                      </div>
-                    )}
-
-                    {installationFee > 0 && (
-                      <div className="order-summary-item">
-                        <span>Installation Fee</span>
-                        <span className="fw-semibold">₹{installationFee}</span>
-                      </div>
-                    )}
-
-                    {gst > 0 && (
-                      <div className="order-summary-item">
-                        <span>GST (18%)</span>
-                        <span className="fw-semibold">₹{gst.toLocaleString('en-IN')}</span>
-                      </div>
-                    )}
-
-                    {/* Show savings only when genuine positive savings exist */}
-                    {calculateSavings() > 0 && (
-                      <div className="savings-highlight">
-                        <i className="las la-tag text-success fs-5"></i>
-                        <span>You are saving ₹{calculateSavings().toLocaleString('en-IN')} on this order!</span>
-                      </div>
-                    )}
-
-                    {/* SuperCoins Box */}
-                    <div className="supercoins-box">
-                      <div className="supercoins-header">
-                        <div className="supercoins-title">
-                          <img src={Supercoin} alt="SuperCoins" width={18} height={18} />
-                          <span>Pay with SuperCoins</span>
-                          <span className="supercoins-balance-pill">
-                            ⚡ {balance} Available
-                          </span>
+                      <li className="tp-order-info-list-subtotal">
+                        <span>Subtotal</span>
+                        <span>₹{calculateTotal()}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>Shipping Charges</p>
+                        <span>₹{shippingCharges}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>Discount</p>
+                        <span>-₹{discount}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>Delivery Charges</p>
+                        <span>₹{deliveryCharges}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>Secured Packaging Fee</p>
+                        <span>₹{packagingFee}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>Installation Fee</p>
+                        <span>₹{installationFee}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p>GST (18%)</p>
+                        <span>₹{gst}</span>
+                      </li>
+                      <li className="tp-order-info-list-desc">
+                        <p className="savemoney">You will save on this Order</p>
+                        <span className="savemoney">₹{calculateSavings()}</span>
+                      </li>
+                      {/* SuperCoins Section */}
+                      <div className="payment-container py-3 mt-3">
+                        <div className="payment-header">
+                          <div className="payment-info">
+                            <h6 className="payment-title">Pay Using SuperCoins</h6>
+                            <div className="balance-section">
+                              <p className="balance-label">Balance:</p>
+                              <div className="coin-icon">
+                                <img src={Supercoin} alt="SuperCoins" width={15} />
+                              </div>
+                              <span className="balance-amount">{balance}</span>
+                            </div>
+                          </div>
+                          <div className="toggle-container">
+                            <button
+                              className="toggle-switchs"
+                              onClick={() => setUseSuperCoins(!useSuperCoins)}
+                              style={{
+                                backgroundColor: useSuperCoins ? '#28a745' : '#ccc',
+                                borderRadius: '20px',
+                                width: '40px',
+                                height: '20px',
+                                position: 'relative',
+                                cursor: 'pointer',
+                                border: 'none',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: '16px',
+                                  height: '16px',
+                                  backgroundColor: 'white',
+                                  borderRadius: '50%',
+                                  position: 'absolute',
+                                  top: '2px',
+                                  left: useSuperCoins ? '22px' : '2px',
+                                  transition: 'left 0.3s',
+                                }}
+                              />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          className="toggle-switchs"
-                          onClick={() => setUseSuperCoins(!useSuperCoins)}
-                          aria-label="Toggle SuperCoins"
-                          style={{
-                            backgroundColor: useSuperCoins ? '#2874F0' : '#ced4da',
-                            borderRadius: '20px',
-                            width: '42px',
-                            height: '22px',
-                            position: 'relative',
-                            cursor: 'pointer',
-                            border: 'none',
-                            transition: 'background-color 0.2s',
-                          }}
-                        >
+                        <div className="savings-section">
+                          {useSuperCoins ? (
+                            <>
+                              <p className="savings-text">
+                                <i className="las la-check" id="tick"></i>
+                                <span className="savings-amount">
+                                  You will save {Math.min(50, balance)} using {Math.min(50, balance)} coins
+                                </span>
+                              </p>
+                              <button className="manage-btn" onClick={() => alert('Manage coins')}>
+                                Manage
+                              </button>
+                            </>
+                          ) : (
+                            <p className="savings-text">SuperCoins not applied</p>
+                          )}
+                        </div>
+                        <p className="earn-text">
+                          You will earn{' '}
+                          {isPlusMember
+                            ? Math.min(Math.floor(initialTotalAmount / 100) * 4, 100)
+                            : Math.min(Math.floor(initialTotalAmount / 100) * 2, 50)}{' '}
+                          SuperCoins for this order!
+                        </p>
+                      </div>
+                      {/* Total Amount */}
+                      <li className="tp-order-info-list-total">
+                        <span>Total</span>
+                        <span>₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount}</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <hr />
+                  {/* Payment Methods */}
+                  <div className="tp-checkout-payment">
+                    <h3 className="tp-checkout-place-title mb-20" style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>
+                      Select Payment Method
+                    </h3>
+                    {errors.paymentMethod && (
+                      <p style={{ color: '#ef4444', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
+                        {errors.paymentMethod}
+                      </p>
+                    )}
+
+                    {/* Online Payment (UPI / Cards / Net Banking) */}
+                    <div
+                      className="tp-checkout-payment-item mb-3"
+                      style={{
+                        cursor: 'pointer',
+                        padding: '16px 18px',
+                        borderRadius: '12px',
+                        transition: 'all 0.25s ease',
+                        border: selectedPaymentMethod === 'ONLINE' ? '2px solid #2874F0' : '1px solid #e5e7eb',
+                        backgroundColor: selectedPaymentMethod === 'ONLINE' ? '#f4f8ff' : '#ffffff',
+                        boxShadow: selectedPaymentMethod === 'ONLINE' ? '0 4px 12px rgba(40, 116, 240, 0.12)' : '0 1px 3px rgba(0,0,0,0.04)',
+                      }}
+                      onClick={() => setSelectedPaymentMethod('ONLINE')}
+                    >
+                      <div className="d-flex align-items-center justify-content-between">
+                        <div className="d-flex align-items-center">
                           <div
                             style={{
-                              width: '16px',
-                              height: '16px',
-                              backgroundColor: 'white',
+                              width: '20px',
+                              height: '20px',
                               borderRadius: '50%',
-                              position: 'absolute',
-                              top: '3px',
-                              left: useSuperCoins ? '23px' : '3px',
-                              transition: 'left 0.2s',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                              border: selectedPaymentMethod === 'ONLINE' ? '6px solid #2874F0' : '2px solid #9ca3af',
+                              backgroundColor: '#ffffff',
+                              marginRight: '14px',
+                              flexShrink: 0,
+                              transition: 'all 0.2s',
                             }}
                           />
-                        </button>
-                      </div>
-                      {useSuperCoins ? (
-                        <div className="mt-2 text-success small fw-semibold d-flex align-items-center gap-1">
-                          <i className="las la-check-circle fs-6"></i>
-                          Applying {Math.min(50, balance)} SuperCoins (₹{Math.min(50, balance)} Discount)
+                          <div>
+                            <div className="d-flex align-items-center gap-2">
+                              <span style={{ fontSize: '16px', fontWeight: 700, color: '#1f2937' }}>
+                                Online Payment
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  color: '#2874F0',
+                                  backgroundColor: '#e0edff',
+                                  padding: '3px 8px',
+                                  borderRadius: '20px',
+                                  letterSpacing: '0.3px',
+                                }}
+                              >
+                                ⚡ FAST & SECURE
+                              </span>
+                            </div>
+                            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#6b7280', lineHeight: 1.4 }}>
+                              UPI (Google Pay, PhonePe, Paytm, BHIM), Credit / Debit Cards & Net Banking
+                            </p>
+                          </div>
                         </div>
-                      ) : (
-                        <div className="mt-2 text-muted small">
-                          Earn {isPlusMember ? Math.min(Math.floor(initialTotalAmount / 100) * 4, 100) : Math.min(Math.floor(initialTotalAmount / 100) * 2, 50)} SuperCoins on this purchase!
+                      </div>
+
+                      {selectedPaymentMethod === 'ONLINE' && (
+                        <div
+                          style={{
+                            marginTop: '12px',
+                            paddingTop: '10px',
+                            borderTop: '1px dashed #bfdbfe',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                          }}
+                        >
+                          <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+                            <i className="las la-shield-alt" style={{ fontSize: '16px', marginRight: '4px' }}></i>
+                            100% Safe & Bank Grade 256-bit Encrypted
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#9ca3af', fontWeight: 500 }}>
+                            Instant Order Confirmation
+                          </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Grand Total */}
-                    <div className="order-summary-item total-row">
-                      <span>Total Payable</span>
-                      <span style={{ color: '#2874F0' }}>
-                        ₹{(useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-
-                    <hr className="my-4" />
-
-                    {/* Payment Method Selector */}
-                    <div>
-                      <div className="d-flex align-items-center justify-content-between mb-3">
-                        <h4 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: '#1a1a1a' }}>
-                          Select Payment Method
-                        </h4>
-                        <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1 px-2" style={{ fontSize: '11px' }}>
-                          <i className="las la-shield-alt me-1"></i>100% Safe
-                        </span>
-                      </div>
-
-                      {errors.paymentMethod && <p className="text-danger small mb-2">{errors.paymentMethod}</p>}
-
-                      <div className="payment-methods-wrapper">
-                        {/* Option 1: Razorpay Online Payment */}
-                        <div
-                          className={`payment-method-card ${selectedPaymentMethod === 'ONLINE' ? 'active' : ''}`}
-                          onClick={() => setSelectedPaymentMethod('ONLINE')}
-                        >
-                          <div className="payment-method-top">
-                            <div className="payment-method-left">
-                              <div className="custom-radio">
-                                <div className="custom-radio-inner"></div>
-                              </div>
-                              <span className="payment-method-title">
-                                Online Payment (Razorpay)
-                              </span>
-                            </div>
-                            <span className="payment-method-badge badge-instant">
-                              ⚡ Instant & Secure
-                            </span>
-                          </div>
-                          <div className="payment-method-desc">
-                            Pay securely via UPI, Cards, Net Banking, or Digital Wallets with zero extra fee.
-                          </div>
-                          <div className="payment-method-icons">
-                            <span className="pay-badge-pill">UPI / QR</span>
-                            <span className="pay-badge-pill">GPay</span>
-                            <span className="pay-badge-pill">PhonePe</span>
-                            <span className="pay-badge-pill">Paytm</span>
-                            <span className="pay-badge-pill">Cards</span>
-                            <span className="pay-badge-pill">Net Banking</span>
-                          </div>
-                        </div>
-
-                        {/* Option 2: Cash On Delivery */}
-                        <div
-                          className={`payment-method-card ${selectedPaymentMethod === 'COD' ? 'active' : ''}`}
-                          onClick={() => setSelectedPaymentMethod('COD')}
-                        >
-                          <div className="payment-method-top">
-                            <div className="payment-method-left">
-                              <div className="custom-radio">
-                                <div className="custom-radio-inner"></div>
-                              </div>
-                              <span className="payment-method-title">
+                    {/* Cash On Delivery (COD) */}
+                    <div
+                      className="tp-checkout-payment-item mb-4"
+                      style={{
+                        cursor: 'pointer',
+                        padding: '16px 18px',
+                        borderRadius: '12px',
+                        transition: 'all 0.25s ease',
+                        border: selectedPaymentMethod === 'COD' ? '2px solid #2874F0' : '1px solid #e5e7eb',
+                        backgroundColor: selectedPaymentMethod === 'COD' ? '#f4f8ff' : '#ffffff',
+                        boxShadow: selectedPaymentMethod === 'COD' ? '0 4px 12px rgba(40, 116, 240, 0.12)' : '0 1px 3px rgba(0,0,0,0.04)',
+                      }}
+                      onClick={() => setSelectedPaymentMethod('COD')}
+                    >
+                      <div className="d-flex align-items-center justify-content-between">
+                        <div className="d-flex align-items-center">
+                          <div
+                            style={{
+                              width: '20px',
+                              height: '20px',
+                              borderRadius: '50%',
+                              border: selectedPaymentMethod === 'COD' ? '6px solid #2874F0' : '2px solid #9ca3af',
+                              backgroundColor: '#ffffff',
+                              marginRight: '14px',
+                              flexShrink: 0,
+                              transition: 'all 0.2s',
+                            }}
+                          />
+                          <div>
+                            <div className="d-flex align-items-center gap-2">
+                              <span style={{ fontSize: '16px', fontWeight: 700, color: '#1f2937' }}>
                                 Cash on Delivery (COD)
                               </span>
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  color: '#4b5563',
+                                  backgroundColor: '#f3f4f6',
+                                  padding: '3px 8px',
+                                  borderRadius: '20px',
+                                }}
+                              >
+                                PAY AT DOORSTEP
+                              </span>
                             </div>
-                            <span className="payment-method-badge badge-cod">
-                              Pay at Doorstep
-                            </span>
-                          </div>
-                          <div className="payment-method-desc">
-                            Pay in cash to courier agent when your CCTV products are delivered.
+                            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#6b7280', lineHeight: 1.4 }}>
+                              Pay with cash or UPI directly to delivery agent upon receiving package
+                            </p>
                           </div>
                         </div>
                       </div>
+                    </div>
 
-                      {/* Pay CTA Button */}
-                      <div className="mt-4">
-                        <button
-                          type="button"
-                          className="btn-checkout-pay"
-                          onClick={handleSubmit}
-                          disabled={isProcessingPayment}
-                        >
-                          {isProcessingPayment ? (
-                            <>
-                              <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                              Processing Order...
-                            </>
-                          ) : selectedPaymentMethod === 'ONLINE' ? (
-                            <>
-                              <i className="las la-lock fs-5"></i>
-                              Pay ₹{(useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount).toLocaleString('en-IN')} with Razorpay
-                            </>
-                          ) : (
-                            <>
-                              <i className="las la-truck fs-5"></i>
-                              Place Cash on Delivery Order (₹{(useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount).toLocaleString('en-IN')})
-                            </>
-                          )}
-                        </button>
-
-                        <div className="security-footer-badge">
-                          <i className="las la-shield-alt text-success fs-6"></i>
-                          <span>256-Bit SSL Encryption | Powered by Razorpay</span>
-                        </div>
-                      </div>
+                    {/* Pay Button */}
+                    <div>
+                      <button
+                        type="button"
+                        className="tp-checkout-btn w-100"
+                        onClick={handleSubmit}
+                        disabled={isProcessingPayment}
+                        style={{
+                          backgroundColor: '#2874F0',
+                          color: '#ffffff',
+                          padding: '16px 24px',
+                          fontSize: '16px',
+                          fontWeight: 700,
+                          borderRadius: '10px',
+                          border: 'none',
+                          cursor: isProcessingPayment ? 'not-allowed' : 'pointer',
+                          boxShadow: '0 4px 14px rgba(40, 116, 240, 0.35)',
+                          transition: 'all 0.3s ease',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          letterSpacing: '0.3px',
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!isProcessingPayment) e.currentTarget.style.backgroundColor = '#1a5dc4';
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!isProcessingPayment) e.currentTarget.style.backgroundColor = '#2874F0';
+                        }}
+                      >
+                        {isProcessingPayment ? (
+                          <>
+                            <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            Processing Secure Order...
+                          </>
+                        ) : selectedPaymentMethod === 'ONLINE' ? (
+                          <>
+                            <i className="las la-lock" style={{ fontSize: '18px' }}></i>
+                            Proceed to Pay ₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount}
+                          </>
+                        ) : (
+                          <>
+                            <i className="las la-box" style={{ fontSize: '18px' }}></i>
+                            Place Order via COD (₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount})
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
