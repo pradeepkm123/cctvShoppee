@@ -131,7 +131,27 @@
 //         fetchOrderAndTimeline();
 //     }, [orderId]);
 
-//     // Handle cancel order submission
+//     // Handle retry online payment via Razorpay
+    const handleRetryPayment = () => {
+        if (!order) return;
+        initiateRazorpayPayment({
+            orderId: order._id,
+            customerDetails: {
+                name: `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim(),
+                email: order.shippingAddress?.email,
+                phone: order.shippingAddress?.phone,
+            },
+            onSuccess: () => {
+                toast.success('Payment verified successfully!');
+                window.location.reload();
+            },
+            onFailure: (err) => {
+                toast.error('Payment failed. You can retry anytime.');
+            },
+        });
+    };
+
+    // Handle cancel order submission
 //     const handleCancelOrder = async () => {
 //         if (!cancelReason) {
 //             toast.error('Please select a reason for cancellation');
@@ -959,6 +979,7 @@ import html2pdf from 'html2pdf.js';
 import cctvshop from '../assets/img/cctv_logo.png';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { initiateRazorpayPayment } from '../utils/payment';
 
 function OrderDetails() {
     const { orderId } = useParams();
@@ -1079,6 +1100,26 @@ function OrderDetails() {
         };
         fetchOrderAndTimeline();
     }, [orderId]);
+
+    // Handle retry online payment via Razorpay
+    const handleRetryPayment = () => {
+        if (!order) return;
+        initiateRazorpayPayment({
+            orderId: order._id,
+            customerDetails: {
+                name: `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim(),
+                email: order.shippingAddress?.email,
+                phone: order.shippingAddress?.phone,
+            },
+            onSuccess: () => {
+                toast.success('Payment verified successfully!');
+                window.location.reload();
+            },
+            onFailure: (err) => {
+                toast.error('Payment failed. You can retry anytime.');
+            },
+        });
+    };
 
     // Handle cancel order submission
     const handleCancelOrder = async () => {
@@ -1458,11 +1499,24 @@ function OrderDetails() {
                                 <span style={{ fontWeight: 700 }}>Total Amount</span>
                                 <span style={{ fontWeight: 700, fontSize: 16 }}>₹{fmt(order.totalAmount)}</span>
                             </div>
-                            <div style={{ marginTop: 12, padding: '8px 12px', background: '#f0fff4', borderRadius: 6 }}>
-                                <small style={{ color: '#2e7d32', fontWeight: 500 }}>
-                                    ✔ {order.paymentMethod || 'COD'}: ₹{fmt(order.totalAmount)}
+                            <div style={{ marginTop: 12, padding: '8px 12px', background: order.paymentStatus === 'Paid' ? '#f0fff4' : '#fff9e6', borderRadius: 6, border: order.paymentStatus === 'Paid' ? '1px solid #bbf7d0' : '1px solid #fef08a' }}>
+                                <small style={{ color: order.paymentStatus === 'Paid' ? '#2e7d32' : '#854d0e', fontWeight: 600 }}>
+                                    {order.paymentStatus === 'Paid' ? '✔' : '⏳'} {order.paymentMethod || 'Razorpay'}: ₹{fmt(order.totalAmount)} ({order.paymentStatus || 'Pending'})
                                 </small>
                             </div>
+                            {order.paymentStatus !== 'Paid' && currentStatus !== 'Cancelled' && (
+                                <div className="mt-3">
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary w-100 fw-bold py-2 d-flex align-items-center justify-content-center"
+                                        style={{ backgroundColor: '#2874F0', borderColor: '#2874F0', borderRadius: 6 }}
+                                        onClick={handleRetryPayment}
+                                    >
+                                        <i className="las la-credit-card me-2 fs-5"></i>
+                                        Pay ₹{fmt(order.totalAmount)} with Razorpay
+                                    </button>
+                                </div>
+                            )}
                             {isDelivered && (
                                 <div className="mt-4 pt-3 border-top">
                                     <button

@@ -32,7 +32,12 @@ module.exports = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // Ensure `decoded` contains `id`
+    req.user = {
+      ...decoded,
+      userId: decoded.userId || decoded.id || decoded._id,
+      id: decoded.id || decoded.userId || decoded._id,
+      _id: decoded._id || decoded.userId || decoded.id,
+    };
     next();
   } catch (err) {
     res.status(401).json({ message: 'Token is not valid' });

@@ -6,6 +6,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Modal from 'react-modal';
 import Supercoin from '../assets/img/super_coin_icon.png';
+import { initiateRazorpayPayment } from '../utils/payment';
 
 Modal.setAppElement('#root');
 
@@ -29,15 +30,14 @@ function Checkout() {
     lastName: '',
     phone: '',
     email: '',
-    upiId: '',
     state: '',
     street: '',
     city: '',
     postcode: '',
   });
   const [errors, setErrors] = useState({});
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
-  const [isUpiVerified, setIsUpiVerified] = useState(false);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('ONLINE');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
   const [useSuperCoins, setUseSuperCoins] = useState(false);
   const [balance, setBalance] = useState(0);
@@ -122,96 +122,55 @@ function Checkout() {
       newErrors.postcode = 'Postcode is required';
       isValid = false;
     }
-    if (selectedPaymentMethod === 'upi' && !formData.upiId.trim()) {
-      newErrors.upiId = 'UPI ID is required';
+    if (!selectedPaymentMethod) {
+      newErrors.paymentMethod = 'Please choose a payment method';
       isValid = false;
     }
     setErrors(newErrors);
     return isValid;
   };
 
-  const verifyUpiId = async (upiId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('https://cctvshoppee.onrender.com/api/checkout/verify-upi', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ upiId }),
-      });
-      const data = await response.json();
-      if (data.isValid) {
-        setIsUpiVerified(true);
-        toast.success('UPI ID verified');
-      } else {
-        toast.error('Invalid UPI ID');
-      }
-    } catch (error) {
-      toast.error('Error verifying UPI ID');
-    }
-  };
-
-  useEffect(() => {
-    if (selectedPaymentMethod === 'upi' && formData.upiId.trim()) {
-      verifyUpiId(formData.upiId);
-    }
-  }, [formData.upiId, selectedPaymentMethod]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
-    if (selectedPaymentMethod === 'upi' && !isUpiVerified) {
-      toast.error('Please verify your UPI ID first');
-      return;
-    }
 
     try {
+      setIsProcessingPayment(true);
       const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Please log in to continue with checkout.');
+        setIsProcessingPayment(false);
+        return;
+      }
 
       // Step 1: Use SuperCoins (if selected)
       let superCoinsUsed = 0;
       if (useSuperCoins) {
         superCoinsUsed = Math.min(50, balance);
-        const useSuperCoinsRes = await fetch('https://cctvshoppee.onrender.com/api/supercoins/use', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            orderValue: initialTotalAmount,
-            coinsUsed: superCoinsUsed,
-          }),
-        });
-        const useSuperCoinsData = await useSuperCoinsRes.json();
-        if (!useSuperCoinsData.success) {
-          toast.error(useSuperCoinsData.message || 'Failed to use SuperCoins');
-          return;
+        try {
+          const useSuperCoinsRes = await fetch('https://cctvshoppee.onrender.com/api/supercoins/use', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              orderValue: initialTotalAmount,
+              coinsUsed: superCoinsUsed,
+            }),
+          });
+          const useSuperCoinsData = await useSuperCoinsRes.json();
+          if (!useSuperCoinsData.success) {
+            console.warn('SuperCoins use warning:', useSuperCoinsData.message);
+          }
+        } catch (scErr) {
+          console.warn('SuperCoins error:', scErr);
         }
       }
 
-      // Step 2: Create Payment Link
-      const paymentRes = await fetch('https://cctvshoppee.onrender.com/api/payments/payment-link', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          upiId: formData.upiId,
-          phone: formData.phone,
-          amount: useSuperCoins ? initialTotalAmount - superCoinsUsed : initialTotalAmount,
-        }),
-      });
-      const paymentData = await paymentRes.json();
-      if (!paymentData.success) {
-        toast.error('Payment link failed');
-        return;
-      }
+      const finalTotalAmount = useSuperCoins ? initialTotalAmount - superCoinsUsed : initialTotalAmount;
 
-      // Step 3: Create Order
+      // Step 2: Create Order on backend
       const orderItems = cart.map((item) => ({
         productId: item.product?._id || item.productId,
         quantity: item.quantity,
@@ -227,7 +186,7 @@ function Checkout() {
         },
         body: JSON.stringify({
           items: orderItems,
-          totalAmount: useSuperCoins ? initialTotalAmount - superCoinsUsed : initialTotalAmount,
+          totalAmount: finalTotalAmount,
           shippingAddress: {
             firstName: formData.firstName,
             lastName: formData.lastName,
@@ -239,16 +198,75 @@ function Checkout() {
             postcode: formData.postcode,
             country: 'India',
           },
-          paymentMethod: selectedPaymentMethod.toUpperCase(),
+          paymentMethod: selectedPaymentMethod === 'ONLINE' ? 'Card' : 'COD',
           superCoinsUsed,
         }),
       });
 
       const orderData = await orderRes.json();
-      if (orderRes.ok) {
-        toast.success('Order placed successfully!');
+      if (!orderRes.ok || !orderData) {
+        throw new Error(orderData.message || 'Failed to create order');
+      }
 
-        // Step 4: Earn SuperCoins
+      const createdOrder = orderData.order || orderData;
+
+      // Step 3: Online Payment via Razorpay vs Cash on Delivery
+      if (selectedPaymentMethod === 'ONLINE') {
+        await initiateRazorpayPayment({
+          orderId: createdOrder._id,
+          customerDetails: {
+            name: `${formData.firstName} ${formData.lastName}`.trim(),
+            email: formData.email,
+            phone: formData.phone,
+          },
+          onSuccess: async (confirmedOrder) => {
+            // Earn SuperCoins
+            try {
+              await fetch('https://cctvshoppee.onrender.com/api/supercoins/earn', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  orderValue: initialTotalAmount,
+                  isPlusMember,
+                  orderId: confirmedOrder?._id || createdOrder._id,
+                }),
+              });
+            } catch (err) {
+              console.error('Error earning SuperCoins:', err);
+            }
+
+            // Clear Cart
+            try {
+              await fetch('https://cctvshoppee.onrender.com/api/cart/clear', {
+                method: 'DELETE',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              });
+            } catch (err) {
+              console.error('Error clearing cart:', err);
+            }
+
+            setIsProcessingPayment(false);
+            setIsSuccessDialogOpen(true);
+          },
+          onFailure: (err) => {
+            setIsProcessingPayment(false);
+            toast.warn('Payment not completed. You can retry from My Orders.');
+            navigate('/orders');
+          },
+          onDismiss: () => {
+            setIsProcessingPayment(false);
+          },
+        });
+      } else {
+        // Cash on Delivery flow
+        toast.success('Order placed successfully with Cash on Delivery!');
+
+        // Earn SuperCoins
         try {
           await fetch('https://cctvshoppee.onrender.com/api/supercoins/earn', {
             method: 'POST',
@@ -259,14 +277,14 @@ function Checkout() {
             body: JSON.stringify({
               orderValue: initialTotalAmount,
               isPlusMember,
-              orderId: orderData._id,
+              orderId: createdOrder._id,
             }),
           });
-        } catch (error) {
-          console.error('Error earning SuperCoins:', error);
+        } catch (err) {
+          console.error('Error earning SuperCoins:', err);
         }
 
-        // Step 5: Clear Cart
+        // Clear Cart
         try {
           await fetch('https://cctvshoppee.onrender.com/api/cart/clear', {
             method: 'DELETE',
@@ -274,17 +292,17 @@ function Checkout() {
               Authorization: `Bearer ${token}`,
             },
           });
-        } catch (error) {
-          console.error('Error clearing cart:', error);
+        } catch (err) {
+          console.error('Error clearing cart:', err);
         }
 
+        setIsProcessingPayment(false);
         setIsSuccessDialogOpen(true);
-      } else {
-        toast.error(orderData.message || 'Failed to create order');
       }
     } catch (error) {
-      console.error(error);
-      toast.error('Order submission error');
+      console.error('Checkout submit error:', error);
+      setIsProcessingPayment(false);
+      toast.error(error.message || 'Error creating order. Please try again.');
     }
   };
 
@@ -625,47 +643,93 @@ function Checkout() {
                   <hr />
                   {/* Payment Methods */}
                   <div className="tp-checkout-payment">
-                    <h3 className="tp-checkout-place-title">Payment</h3>
-                    <div className="tp-checkout-payment-item">
-                      <input
-                        type="radio"
-                        id="upi"
-                        name="payment"
-                        onChange={() => {
-                          setSelectedPaymentMethod('upi');
-                          setIsUpiVerified(false);
-                        }}
-                      />
-                      <label htmlFor="upi">
-                        <img
-                          src="https://media2.dev.to/dynamic/image/width=1000,height=420,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Farticles%2Fexb2bvgjlfysy5dkya2u.jpeg"
-                          alt="UPI"
-                          width={100}
-                        />
-                      </label>
-                    </div>
-                    {selectedPaymentMethod === 'upi' && (
-                      <div className="tp-checkout-payment-details">
-                        <div className="tp-checkout-input">
-                          <label>UPI ID</label>
+                    <h3 className="tp-checkout-place-title">Select Payment Method</h3>
+                    {errors.paymentMethod && <p style={{ color: 'red', marginBottom: '10px' }}>{errors.paymentMethod}</p>}
+
+                    {/* Razorpay Online Payment */}
+                    <div
+                      className={`tp-checkout-payment-item p-3 mb-3 border rounded ${selectedPaymentMethod === 'ONLINE' ? 'border-primary bg-light' : ''}`}
+                      style={{ cursor: 'pointer', transition: 'all 0.2s', border: selectedPaymentMethod === 'ONLINE' ? '2px solid #2874F0' : '1px solid #dee2e6' }}
+                      onClick={() => setSelectedPaymentMethod('ONLINE')}
+                    >
+                      <div className="d-flex align-items-center justify-content-between">
+                        <div className="d-flex align-items-center">
                           <input
-                            type="text"
-                            name="upiId"
-                            value={formData.upiId}
-                            onChange={handleChange}
-                            placeholder="Enter UPI ID"
+                            type="radio"
+                            id="online"
+                            name="payment"
+                            checked={selectedPaymentMethod === 'ONLINE'}
+                            onChange={() => setSelectedPaymentMethod('ONLINE')}
+                            style={{ width: '18px', height: '18px', marginRight: '12px', cursor: 'pointer' }}
                           />
-                          {errors.upiId && <p style={{ color: 'red' }}>{errors.upiId}</p>}
+                          <label htmlFor="online" className="mb-0 fw-semibold" style={{ cursor: 'pointer', fontSize: '15px' }}>
+                            Online Payment (Razorpay)
+                          </label>
                         </div>
-                        {isUpiVerified && (
-                          <div>
-                            <button type="button" className="tp-checkout-btn w-100" onClick={handleSubmit}>
-                              Pay Now
-                            </button>
-                          </div>
-                        )}
+                        <span className="badge bg-primary text-white" style={{ fontSize: '11px', padding: '5px 8px' }}>
+                          ⚡ Instant
+                        </span>
                       </div>
-                    )}
+                      <div className="mt-2 text-muted small ps-4">
+                        UPI (GPay, PhonePe, Paytm), Credit / Debit Cards & Net Banking.
+                      </div>
+                    </div>
+
+                    {/* Cash On Delivery (COD) */}
+                    <div
+                      className={`tp-checkout-payment-item p-3 mb-3 border rounded ${selectedPaymentMethod === 'COD' ? 'border-primary bg-light' : ''}`}
+                      style={{ cursor: 'pointer', transition: 'all 0.2s', border: selectedPaymentMethod === 'COD' ? '2px solid #2874F0' : '1px solid #dee2e6' }}
+                      onClick={() => setSelectedPaymentMethod('COD')}
+                    >
+                      <div className="d-flex align-items-center justify-content-between">
+                        <div className="d-flex align-items-center">
+                          <input
+                            type="radio"
+                            id="cod"
+                            name="payment"
+                            checked={selectedPaymentMethod === 'COD'}
+                            onChange={() => setSelectedPaymentMethod('COD')}
+                            style={{ width: '18px', height: '18px', marginRight: '12px', cursor: 'pointer' }}
+                          />
+                          <label htmlFor="cod" className="mb-0 fw-semibold" style={{ cursor: 'pointer', fontSize: '15px' }}>
+                            Cash on Delivery (COD)
+                          </label>
+                        </div>
+                        <span className="badge bg-secondary text-white" style={{ fontSize: '11px', padding: '5px 8px' }}>
+                          Pay on Arrival
+                        </span>
+                      </div>
+                      <div className="mt-2 text-muted small ps-4">
+                        Pay cash directly to courier agent when your package is delivered.
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        className="tp-checkout-btn w-100"
+                        onClick={handleSubmit}
+                        disabled={isProcessingPayment}
+                        style={{
+                          backgroundColor: '#2874F0',
+                          color: '#ffffff',
+                          padding: '16px',
+                          fontSize: '17px',
+                          fontWeight: 700,
+                          borderRadius: '8px',
+                          border: 'none',
+                          cursor: isProcessingPayment ? 'not-allowed' : 'pointer',
+                          boxShadow: '0 4px 12px rgba(40,116,240,0.3)',
+                          transition: 'background-color 0.2s',
+                        }}
+                      >
+                        {isProcessingPayment
+                          ? 'Processing Secure Checkout...'
+                          : selectedPaymentMethod === 'ONLINE'
+                          ? `Pay ₹${useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount} with Razorpay`
+                          : `Place COD Order (₹${useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount})`}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
