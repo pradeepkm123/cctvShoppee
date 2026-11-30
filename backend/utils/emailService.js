@@ -56,7 +56,8 @@ const sendOTP = async (email, otp) => {
       logoAttachment = {
         filename: 'logo.png',
         path: candidate,
-        cid: 'cctv_logo'
+        cid: 'cctv_logo',
+        contentDisposition: 'inline'
       };
       break;
     }
@@ -70,8 +71,8 @@ const sendOTP = async (email, otp) => {
     html: `
       <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 20px auto; border: 1px solid #eee; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
         <div style="background: linear-gradient(135deg, #2874f0 0%, #1c54b2 100%); color: white; padding: 32px 20px; text-align: center;">
-          <div style="display: inline-block; background-color: #ffffff; padding: 10px 24px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
-            <img src="${logoAttachment ? 'cid:cctv_logo' : 'https://cctvshoppee.onrender.com/uploads/logo.png'}" alt="CCTV SHOPPEE" style="max-height: 48px; max-width: 220px; height: auto; width: auto; display: block; margin: 0 auto;" />
+          <div style="display: inline-block; background-color: #ffffff; padding: 12px 28px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+            <img src="${logoAttachment ? 'cid:cctv_logo' : 'https://cctvshoppee.onrender.com/uploads/logo.png'}" alt="CCTV SHOPPEE" style="max-height: 52px; max-width: 240px; height: auto; width: auto; display: block; margin: 0 auto;" />
           </div>
           <p style="margin: 0; opacity: 0.95; font-size: 16px; font-weight: 500; letter-spacing: 0.5px;">Secure Password Reset</p>
         </div>

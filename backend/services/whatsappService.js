@@ -533,9 +533,35 @@ Visit our store: ${getClientUrl()}`;
   });
 }
 
+/**
+ * Send Password Reset OTP via WhatsApp
+ */
+async function sendOTPWhatsApp(phoneNumber, otp) {
+  const normalizedPhone = normalizePhoneNumber(phoneNumber);
+  if (!normalizedPhone) return null;
+
+  const textMessage = `🔐 *CCTV SHOPPEE - Password Reset OTP*
+
+Your verification code is: *${otp}*
+
+This code is valid for 10 minutes. For security, please do not share this OTP with anyone.
+
+If you did not request this, please ignore this message.
+
+🌐 Visit: ${getClientUrl()}`;
+
+  return sendWhatsAppMessage({
+    to: normalizedPhone,
+    recipientName: 'Customer',
+    eventType: 'OTP_SENT',
+    textMessage,
+  });
+}
+
 module.exports = {
   normalizePhoneNumber,
   sendWhatsAppMessage,
+  sendOTPWhatsApp,
   notifyOrderPlaced,
   notifyOrderConfirmed,
   notifyOrderPacked,

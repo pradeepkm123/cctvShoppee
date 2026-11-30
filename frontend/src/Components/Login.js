@@ -517,13 +517,18 @@ function Login() {
   };
 
   const handleGetOTP = async () => {
-    if (!formData.email) {
-      toast.error('Please enter your email.');
+    const input = (formData.email || '').trim();
+    if (!input) {
+      toast.error('Please enter your registered email or mobile number.');
       return;
     }
     try {
-      await axios.post('/auth/forgot-password', { email: formData.email });
-      toast.success('OTP sent! Please check your email for your CCTV SHOPPEE verification code.');
+      const { data } = await axios.post('/auth/forgot-password', {
+        email: input,
+        mobileNo: input,
+        identifier: input,
+      });
+      toast.success(data?.message || 'OTP sent! Please check your email and WhatsApp.');
       setShowOTP(true);
       setOtpTimer(120);
       setIsOtpValid(true);
@@ -545,9 +550,12 @@ function Login() {
       toast.error('OTP has expired. Please request a new OTP.');
       return;
     }
+    const input = (formData.email || '').trim();
     try {
       await axios.post('/auth/verify-otp', {
-        email: formData.email,
+        email: input,
+        mobileNo: input,
+        identifier: input,
         otp: formData.otp,
       });
       toast.success('OTP verified!');
@@ -562,9 +570,14 @@ function Login() {
   };
 
   const handleResendOTP = async () => {
+    const input = (formData.email || '').trim();
     try {
-      await axios.post('/auth/forgot-password', { email: formData.email });
-      toast.success('New OTP sent! Please check your email from CCTV SHOPPEE.');
+      const { data } = await axios.post('/auth/forgot-password', {
+        email: input,
+        mobileNo: input,
+        identifier: input,
+      });
+      toast.success(data?.message || 'New OTP sent to your email and WhatsApp.');
       setOtpTimer(120);
       setIsOtpValid(true);
     } catch (error) {
@@ -587,14 +600,18 @@ function Login() {
       );
       return;
     }
+    const input = (formData.email || '').trim();
     try {
       await axios.post('/auth/reset-password', {
-        email: formData.email,
+        email: input,
+        mobileNo: input,
+        identifier: input,
         newPassword: formData.newPassword,
       });
-      toast.success('Password reset successful!');
+      toast.success('Password reset successful! Please log in with your new password.');
       setShowForgotPassword(false);
-      // Optional: clear password fields
+      setShowOTP(false);
+      setShowResetPassword(false);
       setFormData((p) => ({ ...p, password: '', newPassword: '', confirmNewPassword: '' }));
     } catch (error) {
       const msg =
@@ -692,15 +709,16 @@ function Login() {
               <>
                 <div className="tp-login-top text-center mb-30">
                   <h3 className="tp-login-title">Forgot Password</h3>
-                  <p>Enter your email to receive an OTP</p>
+                  <p>Enter your email or mobile number to receive an OTP</p>
                 </div>
                 <form onSubmit={(e) => e.preventDefault()}>
                   <div className="mb-3">
-                    <label htmlFor="email" className="form-label">Email</label>
+                    <label htmlFor="email" className="form-label">Email / Mobile No</label>
                     <input
-                      type="email"
+                      type="text"
                       className="form-control"
                       id="email"
+                      placeholder="Enter registered email or 10-digit mobile number"
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -709,13 +727,22 @@ function Login() {
                   <button type="button" className="btn btn-primary w-100" onClick={handleGetOTP}>
                     Get OTP
                   </button>
+                  <div className="text-center mt-3">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm"
+                      onClick={() => setShowForgotPassword(false)}
+                    >
+                      Back to Login
+                    </button>
+                  </div>
                 </form>
               </>
             ) : !showResetPassword ? (
               <>
                 <div className="tp-login-top text-center mb-30">
                   <h3 className="tp-login-title">Verify OTP</h3>
-                  <p>Enter the OTP sent to your email</p>
+                  <p>Enter the OTP sent to your email or WhatsApp</p>
                 </div>
                 <form onSubmit={(e) => e.preventDefault()}>
                   <div className="mb-3">
@@ -724,6 +751,7 @@ function Login() {
                       type="text"
                       className="form-control"
                       id="otp"
+                      placeholder="Enter 4-digit OTP"
                       value={formData.otp}
                       onChange={handleChange}
                       required
@@ -742,11 +770,20 @@ function Login() {
                   </div>
                   <button
                     type="button"
-                    className="btn btn-primary w-100"
+                    className="btn btn-primary w-100 mb-2"
                     onClick={handleVerifyOTP}
                   >
                     Verify OTP
                   </button>
+                  <div className="text-center mt-2">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-secondary"
+                      onClick={() => setShowOTP(false)}
+                    >
+                      Change Email / Mobile
+                    </button>
+                  </div>
                 </form>
               </>
             ) : (

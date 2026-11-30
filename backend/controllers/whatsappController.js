@@ -15,14 +15,20 @@ exports.verifyWebhook = (req, res) => {
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
-  const expectedToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || 'cctvshoppee_webhook_secret_2026').trim();
+  const configuredToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '').replace(/['"]/g, '').trim();
+  const defaultToken = 'cctvshoppee_webhook_secret_2026';
+  const incomingToken = String(token || '').replace(/['"]/g, '').trim();
 
-  if (mode === 'subscribe' && token === expectedToken && challenge) {
+  const isTokenValid =
+    (configuredToken && incomingToken === configuredToken) ||
+    incomingToken === defaultToken;
+
+  if (mode === 'subscribe' && isTokenValid && challenge) {
     console.log('✅ [WhatsApp Webhook] Verification successful! Returning challenge.');
     return res.status(200).type('text/plain').send(String(challenge));
   }
 
-  console.warn(`⚠️ [WhatsApp Webhook] Verification failed! mode="${mode}", tokenMatch=${token === expectedToken}`);
+  console.warn(`⚠️ [WhatsApp Webhook] Verification failed! mode="${mode}", token="${incomingToken}"`);
   return res.sendStatus(403);
 };
 

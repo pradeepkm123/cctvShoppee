@@ -83,14 +83,22 @@ exports.login = async (req, res) => {
 
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
+    const { email, identifier, mobileNo } = req.body;
+    const input = (identifier || email || mobileNo || '').trim();
+    if (!input) {
+      return res.status(400).json({ message: 'Email or Mobile number is required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({
+      $or: [
+        { email: input.toLowerCase() },
+        { email: input },
+        { mobileNo: input },
+      ],
+    });
+
     if (!user) {
-      return res.status(404).json({ message: 'No account registered with this email' });
+      return res.status(404).json({ message: 'No account registered with this email or mobile number' });
     }
 
     const otp = generateOTP();
@@ -98,11 +106,49 @@ exports.forgotPassword = async (req, res) => {
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
     await user.save();
 
-    console.log(`🔑 [AUTH] Generated OTP for ${email}: ${otp}`);
+    console.log(`🔑 [AUTH] Generated OTP for user ${user.email} (${user.mobileNo}): ${otp}`);
 
-    await sendOTP(email, otp);
+    let emailSent = false;
+    let whatsappSent = false;
 
-    res.status(200).json({ message: 'OTP sent to your email' });
+    // Send OTP via Email
+    if (user.email) {
+      try {
+        await sendOTP(user.email, otp);
+        emailSent = true;
+      } catch (err) {
+        console.error('Failed to send OTP email:', err.message);
+      }
+    }
+
+    // Send OTP via WhatsApp
+    if (user.mobileNo) {
+      try {
+        const { sendOTPWhatsApp } = require('../services/whatsappService');
+        await sendOTPWhatsApp(user.mobileNo, otp);
+        whatsappSent = true;
+      } catch (err) {
+        console.warn('Failed to send OTP WhatsApp:', err.message);
+      }
+    }
+
+    if (!emailSent && !whatsappSent) {
+      return res.status(500).json({
+        message: 'Error sending OTP. Please check your credentials or try again later.',
+      });
+    }
+
+    const destinations = [];
+    if (emailSent) destinations.push('email');
+    if (whatsappSent) destinations.push('WhatsApp');
+
+    res.status(200).json({
+      message: `OTP sent successfully to your ${destinations.join(' and ')}`,
+      user: {
+        email: user.email,
+        mobileNo: user.mobileNo,
+      },
+    });
   } catch (error) {
     console.error('Forgot password error:', error);
     const errorMsg = error?.message || 'Error sending OTP. Please check email configuration.';
@@ -112,31 +158,58 @@ exports.forgotPassword = async (req, res) => {
 
 exports.verifyOTP = async (req, res) => {
   try {
-    const { email, otp } = req.body;
-    const user = await User.findOne({ email });
+    const { email, mobileNo, identifier, otp } = req.body;
+    const input = (identifier || email || mobileNo || '').trim();
+    if (!input || !otp) {
+      return res.status(400).json({ message: 'Email or Mobile number and OTP are required' });
+    }
 
-    if (!user) return res.status(404).send('User not found');
-    if (user.otp !== otp) return res.status(400).send('Invalid OTP');
-    if (user.otpExpires < new Date()) return res.status(400).send('OTP has expired');
+    const user = await User.findOne({
+      $or: [
+        { email: input.toLowerCase() },
+        { email: input },
+        { mobileNo: input },
+      ],
+    });
 
-    res.status(200).send('OTP verified successfully');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.otp !== String(otp).trim()) return res.status(400).json({ message: 'Invalid OTP' });
+    if (user.otpExpires && user.otpExpires < new Date()) {
+      return res.status(400).json({ message: 'OTP has expired' });
+    }
+
+    res.status(200).json({ message: 'OTP verified successfully' });
   } catch (error) {
-    res.status(500).send('Error verifying OTP');
+    res.status(500).json({ message: 'Error verifying OTP' });
   }
 };
 
 exports.resetPassword = async (req, res) => {
   try {
-    const { email, newPassword } = req.body;
-    const user = await User.findOne({ email });
-    if (!user) return res.status(404).send('User not found');
+    const { email, mobileNo, identifier, newPassword } = req.body;
+    const input = (identifier || email || mobileNo || '').trim();
+    if (!input || !newPassword) {
+      return res.status(400).json({ message: 'Email or Mobile number and new password are required' });
+    }
+
+    const user = await User.findOne({
+      $or: [
+        { email: input.toLowerCase() },
+        { email: input },
+        { mobileNo: input },
+      ],
+    });
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     user.password = hashedPassword;
+    user.otp = undefined;
+    user.otpExpires = undefined;
     await user.save();
 
-    res.status(200).send('Password reset successful');
+    res.status(200).json({ message: 'Password reset successful' });
   } catch (error) {
-    res.status(500).send('Error resetting password');
+    res.status(500).json({ message: 'Error resetting password' });
   }
 };
