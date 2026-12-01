@@ -347,25 +347,51 @@ exports.updateCoupon = async (req, res) => {
 
     await existing.save();
 
-    // Update synced Offer if present
-    await Offer.findOneAndUpdate(
-      { code: oldCode },
-      {
-        title: description || `Coupon ${normalizedCode}`,
-        description: description || `Exclusive coupon code ${normalizedCode}`,
-        code: normalizedCode,
-        discountType,
-        discountValue: value,
-        minimumOrderAmount: existing.minimumOrderAmount,
-        maximumDiscount: existing.maximumDiscount,
-        targetType: customerTargetType === 'specific_users' ? 'specific_users' : 'all',
-        targetUsers: validTargetUserIds,
-        startDate: start,
-        endDate: end,
-        usageLimit: existing.usageLimit,
-        perUserLimit: existing.perUserLimit,
+    // Update synced Offer & UserOffer assignments
+    try {
+      const syncedOffer = await Offer.findOneAndUpdate(
+        { code: oldCode },
+        {
+          title: description || `Coupon ${normalizedCode}`,
+          description: description || `Exclusive coupon code ${normalizedCode}`,
+          code: normalizedCode,
+          discountType,
+          discountValue: value,
+          minimumOrderAmount: existing.minimumOrderAmount,
+          maximumDiscount: existing.maximumDiscount,
+          targetType: customerTargetType === 'specific_users' ? 'specific_users' : 'all',
+          targetUsers: validTargetUserIds,
+          startDate: start,
+          endDate: end,
+          usageLimit: existing.usageLimit,
+          perUserLimit: existing.perUserLimit,
+        },
+        { upsert: true, new: true }
+      );
+
+      if (syncedOffer) {
+        const assignUsers =
+          customerTargetType === 'specific_users'
+            ? validTargetUserIds
+            : (await User.find({}).select('_id')).map((u) => u._id);
+
+        await UserOffer.deleteMany({
+          offerId: syncedOffer._id,
+          userId: { $nin: assignUsers },
+          usageCount: 0,
+        });
+
+        if (assignUsers.length > 0) {
+          const assignments = assignUsers.map((uid) => ({
+            userId: uid,
+            offerId: syncedOffer._id,
+          }));
+          await UserOffer.insertMany(assignments, { ordered: false }).catch(() => {});
+        }
       }
-    ).catch(() => {});
+    } catch (syncErr) {
+      console.warn('⚠️ [Coupon Update Sync] Warning:', syncErr.message);
+    }
 
     return res.status(200).json({
       success: true,
