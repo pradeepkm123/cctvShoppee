@@ -32,6 +32,17 @@ const discountSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    customerTargetType: {
+      type: String,
+      enum: ['all', 'specific_users'],
+      default: 'all',
+    },
+    targetUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     startDate: {
       type: Date,
       required: true,
