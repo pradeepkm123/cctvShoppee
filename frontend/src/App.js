@@ -23,6 +23,7 @@ import OrderDetails from './Pages/OrderDetails';
 import OrderList from './Pages/OrderList';
 import SuperCoins from './Pages/SuperCoins';
 import UpteamistAuth from './Admin/UpteamistAuth';
+import MiniDrawer from './Admin/MiniDrawer';
 import AdminProduct from './Admin/Payment';
 import AdminOrder from './Admin/OrderManagementTable';
 import TermConditions from './Pages/TermConditions';
@@ -92,6 +93,54 @@ function App() {
               element={
                 <ProtectedAdminRoute>
                   <Dashboard />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/marketing"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="MarketingOverview" />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/discounts"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="ProductDiscounts" />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/coupons"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="ManageCoupons" />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/customer-offers"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="CustomerOffers" />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/campaigns"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="NotificationCampaigns" />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/campaign-reports"
+              element={
+                <ProtectedAdminRoute>
+                  <MiniDrawer initialSection="CampaignReports" />
                 </ProtectedAdminRoute>
               }
             />

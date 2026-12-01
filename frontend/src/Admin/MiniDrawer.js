@@ -548,13 +548,35 @@ import SalesPerson from './SalesPerson';
 import AdminReport from './AdminReport';
 import InventoryInvoic from './InventoryInvoic';
 import StoreCustomizations from './StoreCustomization';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
+import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
+import CampaignIcon from '@mui/icons-material/Campaign';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import InsightsIcon from '@mui/icons-material/Insights';
+import MarketingOverview from './marketing/MarketingOverview';
+import ProductDiscounts from './marketing/ProductDiscounts';
+import ManageCoupons from './marketing/ManageCoupons';
+import CustomerOffers from './marketing/CustomerOffers';
+import NotificationCampaigns from './marketing/NotificationCampaigns';
+import CampaignReports from './marketing/CampaignReports';
 
 const drawerWidth = 240;
 
-const MiniDrawer = () => {
+const MiniDrawer = ({ initialSection = 'Dashboard' }) => {
   const [open, setOpen] = useState(true);
-  const [selectedItem, setSelectedItem] = useState('Dashboard');
+  const [selectedItem, setSelectedItem] = useState(initialSection);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [marketingOpen, setMarketingOpen] = useState(
+    [
+      'MarketingOverview',
+      'ProductDiscounts',
+      'ManageCoupons',
+      'CustomerOffers',
+      'NotificationCampaigns',
+      'CampaignReports',
+    ].includes(initialSection)
+  );
   const navigate = useNavigate();
 
   const toggleDrawer = () => {
@@ -569,8 +591,13 @@ const MiniDrawer = () => {
     setInventoryOpen(!inventoryOpen);
   };
 
+  const handleMarketingClick = () => {
+    setMarketingOpen(!marketingOpen);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminJwtToken');
     navigate('/admin/login');
   };
 
@@ -618,6 +645,18 @@ const MiniDrawer = () => {
         return <InventoryInvoic />;
       case 'StoreCustomizations':
         return <StoreCustomizations />;
+      case 'MarketingOverview':
+        return <MarketingOverview onNavigate={handleMenuItemClick} />;
+      case 'ProductDiscounts':
+        return <ProductDiscounts />;
+      case 'ManageCoupons':
+        return <ManageCoupons />;
+      case 'CustomerOffers':
+        return <CustomerOffers />;
+      case 'NotificationCampaigns':
+        return <NotificationCampaigns />;
+      case 'CampaignReports':
+        return <CampaignReports />;
       case 'Dashboard':
       default:
         return <Dashboard />;
@@ -696,6 +735,41 @@ const MiniDrawer = () => {
             <ListItemIcon><StoreIcon/></ListItemIcon>
             <ListItemText primary="Store Customization" />
           </ListItem>
+
+          {/* Marketing & Promotions Tree Structure */}
+          <ListItemButton onClick={handleMarketingClick}>
+            <ListItemIcon><LocalOfferIcon /></ListItemIcon>
+            <ListItemText primary="Marketing & Promotions" />
+            {marketingOpen ? <ExpandLess /> : <ExpandMore />}
+          </ListItemButton>
+          <Collapse in={marketingOpen} timeout="auto" unmountOnExit>
+            <List component="div" disablePadding>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('MarketingOverview')}>
+                <ListItemIcon><InsightsIcon /></ListItemIcon>
+                <ListItemText primary="Overview" />
+              </ListItemButton>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('ProductDiscounts')}>
+                <ListItemIcon><LocalOfferIcon /></ListItemIcon>
+                <ListItemText primary="Product Discounts" />
+              </ListItemButton>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('ManageCoupons')}>
+                <ListItemIcon><ConfirmationNumberIcon /></ListItemIcon>
+                <ListItemText primary="Coupon Management" />
+              </ListItemButton>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('CustomerOffers')}>
+                <ListItemIcon><CardGiftcardIcon /></ListItemIcon>
+                <ListItemText primary="Customer Offers" />
+              </ListItemButton>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('NotificationCampaigns')}>
+                <ListItemIcon><CampaignIcon /></ListItemIcon>
+                <ListItemText primary="Notification Campaigns" />
+              </ListItemButton>
+              <ListItemButton sx={{ pl: 4 }} onClick={() => handleMenuItemClick('CampaignReports')}>
+                <ListItemIcon><AssessmentIcon /></ListItemIcon>
+                <ListItemText primary="Campaign Reports" />
+              </ListItemButton>
+            </List>
+          </Collapse>
 
           {/* Inventory Tree Structure */}
           <ListItemButton onClick={handleInventoryClick}>
