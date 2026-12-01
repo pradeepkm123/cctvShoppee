@@ -409,10 +409,50 @@ function Checkout() {
 
   return (
     <div>
+      <style>{`
+        @media (min-width: 992px) {
+          .tp-checkout-area {
+            overflow-x: clip;
+          }
+          .checkout-split-row {
+            align-items: flex-start;
+          }
+          .checkout-left-fixed {
+            position: sticky;
+            top: 90px;
+          }
+          .checkout-right-scroll {
+            position: sticky;
+            top: 90px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+          }
+          .checkout-right-scroll::-webkit-scrollbar {
+            width: 6px;
+          }
+          .checkout-right-scroll::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          .checkout-right-scroll::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 999px;
+          }
+          .checkout-right-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+          }
+        }
+      `}</style>
       <Navbar />
       <main>
         {/* Breadcrumb Section */}
-        <section className="breadcrumb__area include-bg pt-95 pb-50" data-bg-color="#EFF1F5">
+        <section
+          className="breadcrumb__area include-bg"
+          data-bg-color="#EFF1F5"
+          style={{ paddingTop: '40px', paddingBottom: '24px' }}
+        >
           <div className="container">
             <div className="row">
               <div className="col-xxl-12">
@@ -429,11 +469,15 @@ function Checkout() {
         </section>
 
         {/* Checkout Form and Order Summary */}
-        <section className="tp-checkout-area pb-120" data-bg-color="#EFF1F5">
+        <section
+          className="tp-checkout-area"
+          data-bg-color="#EFF1F5"
+          style={{ paddingBottom: '50px' }}
+        >
           <div className="container">
-            <div className="row">
+            <div className="row checkout-split-row">
               {/* Billing Details Form */}
-              <div className="col-lg-7">
+              <div className="col-lg-7 checkout-left-fixed">
                 <div className="tp-checkout-bill-area">
                   <h3 className="tp-checkout-bill-title">Billing Details</h3>
                   <div className="tp-checkout-bill-form">
@@ -615,7 +659,7 @@ function Checkout() {
 
               {/* Order Summary */}
               <div className="col-lg-5">
-                <div className="tp-checkout-place white-bg">
+                <div className="tp-checkout-place white-bg checkout-right-scroll">
                   <h3 className="tp-checkout-place-title">Your Order</h3>
                   <div className="tp-order-info-list">
                     <ul>
