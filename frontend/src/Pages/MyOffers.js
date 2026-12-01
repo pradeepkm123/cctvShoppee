@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Link } from 'react-router-dom';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
+import CouponTicketCard from '../Components/CouponTicketCard';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://cctvshoppee.onrender.com';
 
@@ -138,7 +139,7 @@ const MyOffers = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
                 gap: '20px',
               }}
             >
@@ -148,175 +149,88 @@ const MyOffers = () => {
 
                 const isCopied = copiedCode === offer.code;
                 const remaining = getRemainingTime(offer.endDate);
+                const stubLabel =
+                  offer.discountType === 'percentage'
+                    ? `${offer.discountValue}% OFF`
+                    : `₹${offer.discountValue} OFF`;
+                const highlightText =
+                  offer.discountType === 'percentage'
+                    ? `Get ${offer.discountValue}% OFF${
+                        offer.maximumDiscount ? ` (up to ₹${offer.maximumDiscount})` : ''
+                      } on your order!`
+                    : `Save ₹${offer.discountValue} on this order!`;
+                const cardDescription =
+                  offer.description ||
+                  `Use code ${offer.code} & get ${
+                    offer.discountType === 'percentage'
+                      ? `${offer.discountValue}%`
+                      : `Flat ₹${offer.discountValue}`
+                  } off on orders above ₹${offer.minimumOrderAmount || 0}.`;
 
-                return (
+                const moreDetails = [
+                  offer.title ? `Offer: ${offer.title}` : null,
+                  `Minimum purchase: ₹${offer.minimumOrderAmount || 0}`,
+                  offer.maximumDiscount ? `Maximum discount: ₹${offer.maximumDiscount}` : null,
+                  'Apply this coupon code during Checkout to avail instant savings.',
+                ].filter(Boolean);
+
+                const countdownBadge = remaining ? (
                   <div
-                    key={item._id}
                     style={{
-                      padding: '22px',
-                      border: '1px solid #E5E7EB',
-                      borderRadius: '12px',
-                      background: '#fff',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      background: remaining.expired ? '#FEF2F2' : '#EFF6FF',
+                      border: `1px solid ${remaining.expired ? '#FECACA' : '#BFDBFE'}`,
+                      borderRadius: '8px',
+                      padding: '4px 8px',
                     }}
                   >
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'flex-start',
-                          gap: '12px',
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <div style={{ flex: '1 1 auto', minWidth: '180px' }}>
-                          <h4 style={{ fontSize: '18px', fontWeight: 700, color: '#111827', marginBottom: '6px' }}>
-                            {offer.title}
-                          </h4>
-                          {offer.description && (
-                            <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '12px' }}>
-                              {offer.description}
-                            </p>
-                          )}
-                        </div>
-
-                        {remaining && (
-                          <div
-                            style={{
-                              background: remaining.expired
-                                ? 'linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%)'
-                                : 'linear-gradient(135deg, #F0F7FF 0%, #E0EEFF 100%)',
-                              border: `1px solid ${remaining.expired ? '#FECACA' : '#BFDBFE'}`,
-                              borderRadius: '12px',
-                              padding: '10px 14px',
-                              marginLeft: 'auto',
-                              flexShrink: 0,
-                              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)',
-                            }}
-                          >
-                            <div
-                              style={{
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                color: remaining.expired ? '#B91C1C' : '#1D4ED8',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.6px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '5px',
-                                marginBottom: '8px',
-                              }}
-                            >
-                              <i className="las la-clock" style={{ fontSize: '14px' }}></i>
-                              {remaining.expired ? 'Offer Expired' : 'Valid Timing'}
-                            </div>
-
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '5px',
-                              }}
-                            >
-                              {remaining.units.map((unit, idx) => (
-                                <React.Fragment key={unit.label}>
-                                  <div
-                                    style={{
-                                      background: '#FFFFFF',
-                                      border: `1px solid ${remaining.expired ? '#FCA5A5' : '#93C5FD'}`,
-                                      borderRadius: '8px',
-                                      padding: '5px 8px',
-                                      minWidth: '44px',
-                                      textAlign: 'center',
-                                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
-                                    }}
-                                  >
-                                    <div
-                                      style={{
-                                        fontSize: '15px',
-                                        fontWeight: 800,
-                                        lineHeight: 1.15,
-                                        color: remaining.expired ? '#991B1B' : '#1E3A8A',
-                                        fontVariantNumeric: 'tabular-nums',
-                                      }}
-                                    >
-                                      {unit.value}
-                                    </div>
-                                    <div
-                                      style={{
-                                        fontSize: '9px',
-                                        fontWeight: 700,
-                                        color: '#64748B',
-                                        textTransform: 'uppercase',
-                                        letterSpacing: '0.4px',
-                                        marginTop: '2px',
-                                      }}
-                                    >
-                                      {unit.label}
-                                    </div>
-                                  </div>
-                                  {idx < remaining.units.length - 1 && (
-                                    <span
-                                      style={{
-                                        fontWeight: 800,
-                                        fontSize: '14px',
-                                        color: remaining.expired ? '#DC2626' : '#3B82F6',
-                                        lineHeight: 1,
-                                      }}
-                                    >
-                                      :
-                                    </span>
-                                  )}
-                                </React.Fragment>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <h2 style={{ color: '#2874F0', fontWeight: 800, margin: '8px 0' }}>
-                        {offer.discountType === 'percentage'
-                          ? `${offer.discountValue}% OFF`
-                          : `₹${offer.discountValue} OFF`}
-                      </h2>
-                      <p style={{ fontSize: '13px', color: '#6B7280', margin: '6px 0' }}>
-                        Minimum purchase: <strong>₹{offer.minimumOrderAmount || 0}</strong>
-                      </p>
-                      {offer.maximumDiscount && (
-                        <p style={{ fontSize: '13px', color: '#6B7280', margin: '4px 0' }}>
-                          Max discount: <strong>₹{offer.maximumDiscount}</strong>
-                        </p>
-                      )}
-                    </div>
-
-                    <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px dashed #D1D5DB' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          background: '#F3F4F6',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                        }}
-                      >
-                        <strong style={{ letterSpacing: '1px', color: '#111827' }}>{offer.code}</strong>
-                        <button
-                          type="button"
-                          onClick={() => copyCode(offer.code)}
-                          className={`btn btn-sm ${isCopied ? 'btn-success' : 'btn-primary'}`}
+                    <i
+                      className="las la-clock"
+                      style={{
+                        fontSize: '13px',
+                        color: remaining.expired ? '#DC2626' : '#2563EB',
+                      }}
+                    ></i>
+                    {remaining.units.map((unit, idx) => (
+                      <React.Fragment key={unit.label}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            color: remaining.expired ? '#991B1B' : '#1E3A8A',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
                         >
-                          {isCopied ? 'Copied!' : 'Copy Code'}
-                        </button>
-                      </div>
-                    </div>
+                          {unit.value}
+                          <span style={{ fontSize: '9px', fontWeight: 700, color: '#64748B', marginLeft: '1px' }}>
+                            {unit.label.charAt(0)}
+                          </span>
+                        </span>
+                        {idx < remaining.units.length - 1 && (
+                          <span style={{ fontSize: '11px', fontWeight: 700, color: '#60A5FA' }}>:</span>
+                        )}
+                      </React.Fragment>
+                    ))}
                   </div>
+                ) : null;
+
+                return (
+                  <CouponTicketCard
+                    key={item._id}
+                    code={offer.code}
+                    stubLabel={stubLabel}
+                    title={offer.title}
+                    highlightText={highlightText}
+                    description={cardDescription}
+                    moreDetails={moreDetails}
+                    actionLabel={isCopied ? 'COPIED ✓' : 'COPY CODE'}
+                    onAction={() => copyCode(offer.code)}
+                    actionColor={isCopied ? '#16A34A' : '#FC570B'}
+                    rightHeaderExtra={countdownBadge}
+                    notchColor="#F5F7FA"
+                  />
                 );
               })}
             </div>

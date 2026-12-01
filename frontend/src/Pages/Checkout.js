@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Modal from 'react-modal';
 import Supercoin from '../assets/img/super_coin_icon.png';
 import { initiateRazorpayPayment } from '../utils/payment';
+import CouponTicketCard from '../Components/CouponTicketCard';
 
 Modal.setAppElement('#root');
 
@@ -807,39 +808,49 @@ function Checkout() {
                         </div>
 
                         {appliedCoupon ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              backgroundColor: '#ECFDF5',
-                              border: '1px solid #6EE7B7',
-                              borderRadius: '8px',
-                              padding: '10px 12px',
-                            }}
-                          >
-                            <div>
-                              <div style={{ fontSize: '13px', fontWeight: 700, color: '#065F46' }}>
-                                ✔ Coupon &quot;{appliedCoupon.code}&quot; applied!
-                              </div>
-                              <div style={{ fontSize: '12px', color: '#047857' }}>
-                                You saved ₹{appliedCoupon.discountAmount} on this order
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={handleRemoveCoupon}
+                          <div>
+                            <div
                               style={{
-                                background: 'none',
-                                border: 'none',
-                                color: '#DC2626',
-                                fontSize: '12px',
+                                fontSize: '13px',
                                 fontWeight: 700,
-                                cursor: 'pointer',
+                                color: '#1F2937',
+                                marginBottom: '8px',
                               }}
                             >
-                              Remove
-                            </button>
+                              Applied coupon
+                            </div>
+                            <CouponTicketCard
+                              code={appliedCoupon.code}
+                              stubLabel={
+                                appliedCoupon.discountType === 'percentage'
+                                  ? `${appliedCoupon.discountValue}% OFF`
+                                  : `₹${appliedCoupon.discountValue} OFF`
+                              }
+                              highlightText={`Save ₹${appliedCoupon.discountAmount} on this order!`}
+                              description={
+                                appliedCoupon.description ||
+                                `Use code ${appliedCoupon.code} & get ${
+                                  appliedCoupon.discountType === 'percentage'
+                                    ? `${appliedCoupon.discountValue}%`
+                                    : `Flat ₹${appliedCoupon.discountValue}`
+                                } off${
+                                  appliedCoupon.minimumOrderAmount > 0
+                                    ? ` on orders above ₹${appliedCoupon.minimumOrderAmount}`
+                                    : ''
+                                }.`
+                              }
+                              moreDetails={[
+                                `Minimum order amount: ₹${appliedCoupon.minimumOrderAmount || 0}`,
+                                appliedCoupon.maximumDiscount
+                                  ? `Maximum discount capped at ₹${appliedCoupon.maximumDiscount}`
+                                  : null,
+                                `Instant discount applied: ₹${appliedCoupon.discountAmount}`,
+                              ].filter(Boolean)}
+                              actionLabel="REMOVE"
+                              onAction={handleRemoveCoupon}
+                              notchColor="#F8FAFC"
+                              compact
+                            />
                           </div>
                         ) : (
                           <>
@@ -874,40 +885,69 @@ function Checkout() {
                         )}
 
                         {showAvailableCoupons && availableCoupons.length > 0 && !appliedCoupon && (
-                          <div style={{ marginTop: '10px', maxHeight: '160px', overflowY: 'auto' }}>
-                            {availableCoupons.map((c) => (
-                              <div
-                                key={c.code}
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  alignItems: 'center',
-                                  background: '#FFFFFF',
-                                  border: '1px solid #E2E8F0',
-                                  borderRadius: '6px',
-                                  padding: '8px 10px',
-                                  marginBottom: '6px',
-                                }}
-                              >
-                                <div>
-                                  <strong style={{ fontSize: '13px', color: '#2874F0' }}>{c.code}</strong>
-                                  <div style={{ fontSize: '11.5px', color: '#475569' }}>
-                                    {c.discountType === 'percentage'
-                                      ? `${c.discountValue}% OFF`
-                                      : `₹${c.discountValue} OFF`}
-                                    {c.minimumOrderAmount > 0 ? ` • Min ₹${c.minimumOrderAmount}` : ''}
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline-primary"
-                                  onClick={() => handleApplyCoupon(c.code)}
-                                  style={{ fontSize: '12px', padding: '2px 10px' }}
-                                >
-                                  Apply
-                                </button>
-                              </div>
-                            ))}
+                          <div style={{ marginTop: '14px' }}>
+                            <div
+                              style={{
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                color: '#1F2937',
+                                marginBottom: '8px',
+                              }}
+                            >
+                              More offers
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '280px', overflowY: 'auto', paddingRight: '2px' }}>
+                              {availableCoupons.map((c) => {
+                                const orderSub = calculateTotal();
+                                let estSaving =
+                                  c.discountType === 'percentage'
+                                    ? (orderSub * Number(c.discountValue)) / 100
+                                    : Number(c.discountValue);
+                                if (c.maximumDiscount && Number(c.maximumDiscount) > 0) {
+                                  estSaving = Math.min(estSaving, Number(c.maximumDiscount));
+                                }
+                                estSaving = Math.round(estSaving * 100) / 100;
+                                const isEligible = orderSub >= (c.minimumOrderAmount || 0);
+
+                                return (
+                                  <CouponTicketCard
+                                    key={c.code}
+                                    code={c.code}
+                                    stubLabel={
+                                      c.discountType === 'percentage'
+                                        ? `${c.discountValue}% OFF`
+                                        : `₹${c.discountValue} OFF`
+                                    }
+                                    highlightText={
+                                      isEligible
+                                        ? `Save ₹${estSaving} on this order!`
+                                        : `Add ₹${Math.ceil((c.minimumOrderAmount || 0) - orderSub)} more to save up to ₹${estSaving}!`
+                                    }
+                                    description={
+                                      c.title && c.title !== c.code
+                                        ? c.title
+                                        : `Use code ${c.code} & get ${
+                                            c.discountType === 'percentage'
+                                              ? `${c.discountValue}%`
+                                              : `Flat ₹${c.discountValue}`
+                                          } off${
+                                            c.minimumOrderAmount > 0
+                                              ? ` on orders above ₹${c.minimumOrderAmount}`
+                                              : ''
+                                          }.`
+                                    }
+                                    moreDetails={[
+                                      `Minimum order: ₹${c.minimumOrderAmount || 0}`,
+                                      c.maximumDiscount ? `Max discount: ₹${c.maximumDiscount}` : null,
+                                    ].filter(Boolean)}
+                                    actionLabel="APPLY"
+                                    onAction={() => handleApplyCoupon(c.code)}
+                                    notchColor="#F8FAFC"
+                                    compact
+                                  />
+                                );
+                              })}
+                            </div>
                           </div>
                         )}
                       </div>
