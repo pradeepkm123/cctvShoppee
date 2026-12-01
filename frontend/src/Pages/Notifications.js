@@ -6,7 +6,7 @@ import Footer from '../Components/Footer';
 import { useNotifications } from '../context/NotificationContext';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://cctvshoppee.onrender.com';
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 10;
 
 const TYPE_STYLES = {
   order: { label: 'Order', bg: '#DBEAFE', color: '#1D4ED8' },
@@ -35,6 +35,8 @@ const Notifications = () => {
   const [pageLoading, setPageLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [copiedCode, setCopiedCode] = useState('');
   const navigate = useNavigate();
 
   const fetchPagedNotifications = useCallback(async () => {
@@ -138,19 +140,39 @@ const Notifications = () => {
   };
 
   const openNotification = async (item) => {
+    setSelectedNotification({ ...item, isRead: true });
     if (!item.isRead) {
       await markAsRead(item._id);
       setPageItems((prev) =>
         prev.map((n) => (n._id === item._id ? { ...n, isRead: true } : n))
       );
     }
-    const targetUrl = item.redirectUrl || item.link;
-    if (targetUrl) {
-      if (targetUrl.startsWith('http')) {
-        window.location.href = targetUrl;
-      } else {
-        navigate(targetUrl);
-      }
+  };
+
+  const navigateToTarget = (item) => {
+    const targetUrl = item?.redirectUrl || item?.link;
+    if (!targetUrl) return;
+    setSelectedNotification(null);
+    if (targetUrl.startsWith('http')) {
+      window.location.href = targetUrl;
+    } else {
+      navigate(targetUrl);
+    }
+  };
+
+  const extractCouponCode = (item) => {
+    const text = `${item?.title || ''} ${item?.message || ''}`;
+    const match = text.match(/(?:use\s+code|coupon(?:\s+unlocked)?[:\s]+)\s*([A-Z0-9_-]{4,24})/i);
+    return match ? match[1].toUpperCase() : '';
+  };
+
+  const handleCopyCoupon = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(''), 2000);
+    } catch (err) {
+      console.error('Failed to copy code:', err);
     }
   };
 
@@ -317,6 +339,26 @@ const Notifications = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              openNotification(item);
+                            }}
+                            title="View message"
+                            aria-label="View message"
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#2563EB',
+                              cursor: 'pointer',
+                              fontSize: '18px',
+                              lineHeight: 1,
+                              padding: 0,
+                            }}
+                          >
+                            <i className="las la-eye"></i>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setDeleteTarget(item);
                             }}
                             title="Delete notification"
@@ -424,6 +466,205 @@ const Notifications = () => {
           </div>
         </div>
       </main>
+
+      {/* Notification Detail Modal */}
+      {selectedNotification && (() => {
+        const badge =
+          TYPE_STYLES[String(selectedNotification.type || 'general').toLowerCase()] ||
+          TYPE_STYLES.general;
+        const couponCode = extractCouponCode(selectedNotification);
+        const targetUrl = selectedNotification.redirectUrl || selectedNotification.link;
+
+        return (
+          <div
+            onClick={() => setSelectedNotification(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(17, 24, 39, 0.55)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9998,
+              padding: '16px',
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: '14px',
+                maxWidth: '520px',
+                width: '100%',
+                padding: '24px',
+                boxShadow: '0 20px 30px -10px rgba(0,0,0,0.2)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  marginBottom: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '3px 10px',
+                      borderRadius: '14px',
+                      backgroundColor: badge.bg,
+                      color: badge.color,
+                    }}
+                  >
+                    {badge.label}
+                  </span>
+                  <small style={{ color: '#6B7280', fontSize: '12.5px' }}>
+                    {new Date(selectedNotification.createdAt).toLocaleString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: true,
+                    })}
+                  </small>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedNotification(null)}
+                  aria-label="Close"
+                  style={{
+                    border: 'none',
+                    background: '#F3F4F6',
+                    color: '#374151',
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '50%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    fontSize: '16px',
+                  }}
+                >
+                  <i className="las la-times"></i>
+                </button>
+              </div>
+
+              <h4 style={{ margin: '0 0 10px', fontSize: '18px', fontWeight: 700, color: '#111827' }}>
+                {selectedNotification.title}
+              </h4>
+
+              {selectedNotification.image && (
+                <div style={{ marginBottom: '12px' }}>
+                  <img
+                    src={selectedNotification.image}
+                    alt={selectedNotification.title}
+                    style={{
+                      width: '100%',
+                      maxHeight: '200px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      border: '1px solid #E5E7EB',
+                    }}
+                  />
+                </div>
+              )}
+
+              <div
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '10px',
+                  padding: '14px',
+                  fontSize: '14px',
+                  color: '#334155',
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-line',
+                  marginBottom: '16px',
+                }}
+              >
+                {selectedNotification.message}
+              </div>
+
+              {couponCode && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    backgroundColor: '#FFF7ED',
+                    border: '1px dashed #FB923C',
+                    borderRadius: '10px',
+                    padding: '10px 14px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#C2410C', textTransform: 'uppercase' }}>
+                      Coupon Code
+                    </div>
+                    <strong style={{ fontSize: '15px', color: '#111827', letterSpacing: '0.6px' }}>
+                      {couponCode}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCoupon(couponCode)}
+                    className={`btn btn-sm ${copiedCode === couponCode ? 'btn-success' : 'btn-primary'}`}
+                    style={{ fontWeight: 700 }}
+                  >
+                    {copiedCode === couponCode ? 'Copied!' : 'Copy Code'}
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-outline-danger btn-sm"
+                  onClick={() => {
+                    const target = selectedNotification;
+                    setSelectedNotification(null);
+                    setDeleteTarget(target);
+                  }}
+                >
+                  <i className="las la-trash-alt me-1"></i>
+                  Delete
+                </button>
+
+                <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm px-3"
+                    onClick={() => setSelectedNotification(null)}
+                  >
+                    Close
+                  </button>
+                  {targetUrl && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm px-3"
+                      onClick={() => navigateToTarget(selectedNotification)}
+                    >
+                      {String(selectedNotification.type || '').toLowerCase() === 'offer'
+                        ? 'View Offer'
+                        : String(selectedNotification.type || '').toLowerCase() === 'order'
+                        ? 'View Order'
+                        : 'Open Details'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
