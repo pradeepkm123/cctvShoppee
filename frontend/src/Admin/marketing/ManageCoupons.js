@@ -6,7 +6,12 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Chip,
+  FormControlLabel,
+  List,
+  ListItem,
+  ListItemText,
   MenuItem,
   Paper,
   Table,
@@ -29,39 +34,55 @@ const INITIAL_FORM = {
   maximumDiscount: '',
   usageLimit: '',
   perUserLimit: 1,
+  customerTargetType: 'specific_users',
+  notifyCustomers: true,
   startDate: '',
   endDate: '',
 };
 
 const ManageCoupons = () => {
   const [coupons, setCoupons] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
 
-  const loadCoupons = useCallback(async () => {
+  const loadCouponsAndCustomers = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/admin/coupons`, {
-        headers: getAdminAuthHeaders(),
-      });
-      setCoupons(response.data.coupons || []);
+      const [couponRes, custRes] = await Promise.all([
+        axios.get(`${API_URL}/api/admin/coupons`, { headers: getAdminAuthHeaders() }),
+        axios.get(`${API_URL}/api/admin/marketing/customers`, {
+          params: { search: customerSearch },
+          headers: getAdminAuthHeaders(),
+        }),
+      ]);
+      setCoupons(couponRes.data?.coupons || []);
+      setCustomers(custRes.data?.customers || []);
     } catch (error) {
       setFeedback({
         type: 'error',
         text: error.response?.data?.message || 'Failed to load coupons',
       });
     }
-  }, []);
+  }, [customerSearch]);
 
   useEffect(() => {
-    loadCoupons();
-  }, [loadCoupons]);
+    loadCouponsAndCustomers();
+  }, [loadCouponsAndCustomers]);
 
   const handleChange = (e) => {
     setForm((prev) => ({
       ...prev,
       [e.target.name]: e.target.value,
     }));
+  };
+
+  const toggleCustomerSelection = (id) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((uid) => uid !== id) : [...prev, id]
+    );
   };
 
   const createCoupon = async (e) => {
@@ -80,16 +101,32 @@ const ManageCoupons = () => {
       });
       return;
     }
+    if (form.customerTargetType === 'specific_users' && selectedUserIds.length === 0) {
+      setFeedback({ type: 'error', text: 'Please select at least one customer.' });
+      return;
+    }
 
     setLoading(true);
     try {
-      await axios.post(`${API_URL}/api/admin/coupons`, form, {
+      const payload = {
+        ...form,
+        targetUsers: form.customerTargetType === 'specific_users' ? selectedUserIds : [],
+      };
+      const res = await axios.post(`${API_URL}/api/admin/coupons`, payload, {
         headers: getAdminAuthHeaders(),
       });
 
-      setFeedback({ type: 'success', text: 'Coupon created successfully!' });
+      const notifiedMsg =
+        res.data?.notifiedCount > 0
+          ? ` and sent notification to ${res.data.notifiedCount} customer(s)`
+          : '';
+      setFeedback({
+        type: 'success',
+        text: `Coupon created successfully${notifiedMsg}!`,
+      });
       setForm(INITIAL_FORM);
-      await loadCoupons();
+      setSelectedUserIds([]);
+      await loadCouponsAndCustomers();
     } catch (error) {
       setFeedback({
         type: 'error',
@@ -107,11 +144,30 @@ const ManageCoupons = () => {
         {},
         { headers: getAdminAuthHeaders() }
       );
-      await loadCoupons();
+      await loadCouponsAndCustomers();
     } catch (error) {
       setFeedback({
         type: 'error',
         text: error.response?.data?.message || 'Update failed',
+      });
+    }
+  };
+
+  const handleNotifyCustomers = async (id) => {
+    try {
+      const res = await axios.post(
+        `${API_URL}/api/admin/coupons/${id}/notify`,
+        {},
+        { headers: getAdminAuthHeaders() }
+      );
+      setFeedback({
+        type: 'success',
+        text: res.data?.message || 'Coupon notification sent!',
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to send notifications',
       });
     }
   };
@@ -227,6 +283,19 @@ const ManageCoupons = () => {
                 onChange={handleChange}
               />
               <TextField
+                select
+                fullWidth
+                size="small"
+                name="customerTargetType"
+                label="Send Coupon To"
+                value={form.customerTargetType}
+                onChange={handleChange}
+              >
+                <MenuItem value="specific_users">Specific Customers</MenuItem>
+                <MenuItem value="all">All Customers</MenuItem>
+              </TextField>
+
+              <TextField
                 fullWidth
                 size="small"
                 type="datetime-local"
@@ -237,7 +306,6 @@ const ManageCoupons = () => {
                 onChange={handleChange}
                 required
               />
-
               <TextField
                 fullWidth
                 size="small"
@@ -251,9 +319,87 @@ const ManageCoupons = () => {
               />
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            {form.customerTargetType === 'specific_users' && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    mb: 1,
+                    flexWrap: 'wrap',
+                    gap: 1,
+                  }}
+                >
+                  <Typography variant="subtitle2" fontWeight={600}>
+                    Select Customers ({selectedUserIds.length} selected)
+                  </Typography>
+                  <TextField
+                    size="small"
+                    placeholder="Search by name, email, or phone..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    sx={{ minWidth: 260 }}
+                  />
+                </Box>
+                <List dense sx={{ maxHeight: 200, overflowY: 'auto' }}>
+                  {customers.map((cust) => (
+                    <ListItem
+                      key={cust._id}
+                      button
+                      onClick={() => toggleCustomerSelection(cust._id)}
+                    >
+                      <Checkbox
+                        edge="start"
+                        checked={selectedUserIds.includes(cust._id)}
+                        tabIndex={-1}
+                        disableRipple
+                      />
+                      <ListItemText
+                        primary={cust.name}
+                        secondary={`${cust.email} • ${cust.mobileNo}`}
+                      />
+                    </ListItem>
+                  ))}
+                  {customers.length === 0 && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ p: 2, textAlign: 'center' }}
+                    >
+                      No matching customers found.
+                    </Typography>
+                  )}
+                </List>
+              </Paper>
+            )}
+
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 2,
+              }}
+            >
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={form.notifyCustomers}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        notifyCustomers: e.target.checked,
+                      }))
+                    }
+                  />
+                }
+                label="Assign to My Offers & send instant notification to selected customers"
+              />
+
               <Button type="submit" variant="contained" disabled={loading}>
-                {loading ? 'Creating...' : 'Create Coupon'}
+                {loading ? 'Creating & Sending...' : 'Create Coupon & Send'}
               </Button>
             </Box>
           </Box>
@@ -270,16 +416,17 @@ const ManageCoupons = () => {
               <TableCell><strong>Code</strong></TableCell>
               <TableCell><strong>Discount</strong></TableCell>
               <TableCell><strong>Min Order</strong></TableCell>
+              <TableCell><strong>Customers</strong></TableCell>
               <TableCell><strong>Used</strong></TableCell>
               <TableCell><strong>Validity</strong></TableCell>
               <TableCell><strong>Status</strong></TableCell>
-              <TableCell align="right"><strong>Action</strong></TableCell>
+              <TableCell align="right"><strong>Actions</strong></TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {coupons.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
                   No coupons created yet.
                 </TableCell>
               </TableRow>
@@ -301,6 +448,22 @@ const ManageCoupons = () => {
                   </TableCell>
                   <TableCell>₹{coupon.minimumOrderAmount || 0}</TableCell>
                   <TableCell>
+                    {coupon.customerTargetType === 'specific_users' ? (
+                      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                        {(coupon.targetUsers || []).map((u) => (
+                          <Chip
+                            key={u._id || u}
+                            label={u.name || u.mobileNo || u.email || 'Customer'}
+                            size="small"
+                            variant="outlined"
+                          />
+                        ))}
+                      </Box>
+                    ) : (
+                      <Chip label="All Customers" size="small" />
+                    )}
+                  </TableCell>
+                  <TableCell>
                     {coupon.usedCount || 0}
                     {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ''}
                   </TableCell>
@@ -317,14 +480,23 @@ const ManageCoupons = () => {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      color={coupon.isActive ? 'warning' : 'primary'}
-                      onClick={() => toggleCoupon(coupon._id)}
-                    >
-                      {coupon.isActive ? 'Deactivate' : 'Activate'}
-                    </Button>
+                    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        onClick={() => handleNotifyCustomers(coupon._id)}
+                      >
+                        Notify
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color={coupon.isActive ? 'warning' : 'primary'}
+                        onClick={() => toggleCoupon(coupon._id)}
+                      >
+                        {coupon.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))

@@ -43,6 +43,17 @@ const couponSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    customerTargetType: {
+      type: String,
+      enum: ['all', 'specific_users'],
+      default: 'all',
+    },
+    targetUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     startDate: {
       type: Date,
     },
