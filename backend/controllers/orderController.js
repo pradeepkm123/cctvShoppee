@@ -1202,6 +1202,10 @@ const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const { createNotification } = require("./notificationController");
 const whatsappService = require("../services/whatsappService");
+const {
+  validateAndCalculateCoupon,
+  recordCouponUsage,
+} = require("../services/couponService");
 const PDFDocument = require('pdfkit');
 const path = require('path');
 const fs = require('fs');
@@ -1307,6 +1311,8 @@ exports.createOrder = async (req, res) => {
       specialPrice,
       paymentHandlingFee,
       protectPromiseFee,
+      couponCode,
+      superCoinsUsed,
     } = req.body;
 
     const userId = req.user?.userId;
@@ -1318,7 +1324,8 @@ exports.createOrder = async (req, res) => {
         .json({ message: "Items array is required and must not be empty." });
     }
 
-    // ✅ Check stock before creating order
+    // ✅ Check stock & compute authoritative DB subtotal before creating order
+    let serverSubtotal = 0;
     for (const item of items) {
       const product = await Product.findById(item.productId);
       if (!product) throw new Error(`Product not found: ${item.productId}`);
@@ -1327,7 +1334,28 @@ exports.createOrder = async (req, res) => {
           `Not enough stock for "${product.name}". Available: ${product.stock}, Requested: ${item.quantity}`
         );
       }
+      const unitPrice = Number(product.newPrice ?? product.price ?? item.price ?? 0);
+      serverSubtotal += unitPrice * (Number(item.quantity) || 1);
     }
+
+    // ✅ Server-side coupon validation (never trust client-computed discount)
+    let appliedCouponCode = null;
+    let appliedCouponDiscount = 0;
+    if (couponCode && String(couponCode).trim()) {
+      const couponResult = await validateAndCalculateCoupon({
+        code: couponCode,
+        userId,
+        orderSubtotal: serverSubtotal > 0 ? serverSubtotal : Number(totalAmount),
+      });
+      appliedCouponCode = couponResult.code;
+      appliedCouponDiscount = couponResult.discountAmount;
+    }
+
+    const baseTotal = Number(totalAmount) || serverSubtotal;
+    const finalTotalAmount = Math.max(
+      1,
+      Math.round((baseTotal - appliedCouponDiscount) * 100) / 100
+    );
 
     // ✅ Deduct stock for each item
     for (const item of items) {
@@ -1360,7 +1388,7 @@ exports.createOrder = async (req, res) => {
     const newOrder = new Order({
       userId,
       items: validatedItems,
-      totalAmount,
+      totalAmount: finalTotalAmount,
       shippingAddress,
       contactNumber,
       paymentMethod,
@@ -1373,12 +1401,17 @@ exports.createOrder = async (req, res) => {
       specialPrice,
       paymentHandlingFee,
       protectPromiseFee,
+      couponCode: appliedCouponCode,
+      couponDiscount: appliedCouponDiscount,
+      superCoinsUsed: Number(superCoinsUsed) || 0,
       status: "Created",
       paymentStatus: "Pending",
       timeline: [
         {
           status: "Created",
-          description: "Order has been placed",
+          description: appliedCouponCode
+            ? `Order has been placed (Coupon ${appliedCouponCode}: -₹${appliedCouponDiscount})`
+            : "Order has been placed",
           timestamp: new Date(),
           color: "#3B82F6",
           user: "System",
@@ -1388,6 +1421,15 @@ exports.createOrder = async (req, res) => {
 
     await newOrder.save({ session });
     await session.commitTransaction();
+
+    // Finalize coupon usage immediately for COD; online orders finalize upon verified Razorpay capture
+    if (appliedCouponCode && String(paymentMethod || "").toUpperCase() === "COD") {
+      recordCouponUsage({
+        code: appliedCouponCode,
+        userId,
+        orderId: newOrder._id,
+      }).catch((err) => console.error("[Coupon] COD usage record error:", err.message));
+    }
 
     // Send notification to user
     await createNotification(

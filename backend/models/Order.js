@@ -175,6 +175,9 @@ const orderSchema = new mongoose.Schema(
     specialPrice: Number,
     paymentHandlingFee: Number,
     protectPromiseFee: Number,
+    couponCode: { type: String, default: null },
+    couponDiscount: { type: Number, default: 0 },
+    superCoinsUsed: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

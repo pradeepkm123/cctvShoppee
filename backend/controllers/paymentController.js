@@ -6,6 +6,7 @@ const Payment = require('../models/Payment');
 const Product = require('../models/Product');
 const whatsappService = require('../services/whatsappService');
 const { sendNotification } = require('../services/notificationService');
+const { recordCouponUsage } = require('../services/couponService');
 
 /**
  * Helper to extract user ID from req.user
@@ -290,8 +291,15 @@ exports.verifyPayment = async (req, res) => {
 
     console.log(`✅ [Razorpay] Payment verified! Order #${payment.orderId} marked Confirmed & Paid.`);
 
-    // 7. Dispatch WhatsApp Flipkart-style order confirmation & real-time notification
+    // 7. Dispatch WhatsApp Flipkart-style order confirmation, finalize coupon usage & real-time notification
     if (confirmedOrder) {
+      if (confirmedOrder.couponCode) {
+        recordCouponUsage({
+          code: confirmedOrder.couponCode,
+          userId: confirmedOrder.userId,
+          orderId: confirmedOrder._id,
+        }).catch((err) => console.error('[Coupon] payment verify usage record error:', err.message));
+      }
       whatsappService.notifyOrderConfirmed(confirmedOrder).catch((err) => {
         console.error('[WhatsApp] notifyOrderConfirmed error:', err.message);
       });
@@ -408,6 +416,13 @@ exports.handleWebhook = async (req, res) => {
 
             if (order) {
               console.log(`✅ [Razorpay Webhook] Order #${order._id} confirmed via webhook.`);
+              if (order.couponCode) {
+                recordCouponUsage({
+                  code: order.couponCode,
+                  userId: order.userId,
+                  orderId: order._id,
+                }).catch((err) => console.error('[Coupon] webhook usage record error:', err.message));
+              }
               whatsappService.notifyOrderConfirmed(order).catch((err) => {
                 console.error('[WhatsApp] notifyOrderConfirmed error:', err.message);
               });

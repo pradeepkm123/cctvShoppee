@@ -43,23 +43,51 @@ function Checkout() {
   const [balance, setBalance] = useState(0);
   const [isPlusMember, setIsPlusMember] = useState(false);
 
-  // Fetch SuperCoins balance on component mount
+  // Coupon states
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+  const [showAvailableCoupons, setShowAvailableCoupons] = useState(false);
+
+  // Fetch SuperCoins balance & eligible coupons on component mount
   useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
     const fetchBalance = async () => {
       try {
-        const token = localStorage.getItem('token');
         const response = await fetch('https://cctvshoppee.onrender.com/api/supercoins/balance', {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
         const data = await response.json();
-        setBalance(data.balance);
+        setBalance(data.balance || 0);
       } catch (err) {
         toast.error('Failed to fetch SuperCoins balance');
       }
     };
+
+    const fetchAvailableCoupons = async () => {
+      try {
+        const response = await fetch('https://cctvshoppee.onrender.com/api/coupons/available', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await response.json();
+        if (data?.success && Array.isArray(data.coupons)) {
+          setAvailableCoupons(data.coupons);
+        }
+      } catch (err) {
+        console.error('Failed to load available coupons:', err);
+      }
+    };
+
     fetchBalance();
+    fetchAvailableCoupons();
   }, []);
 
   const handleChange = (e) => {
@@ -84,7 +112,73 @@ function Checkout() {
   const calculateSavings = () => {
     const originalTotal = calculateOriginalTotal();
     const discountedTotal = calculateTotal();
-    return originalTotal - discountedTotal + discount;
+    const couponSaving = appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0;
+    return Math.round((originalTotal - discountedTotal + discount + couponSaving) * 100) / 100;
+  };
+
+  const superCoinsDiscount = useSuperCoins ? Math.min(50, balance) : 0;
+  const couponDiscount = appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0;
+  const finalPayableAmount = Math.max(
+    1,
+    Math.round((initialTotalAmount - superCoinsDiscount - couponDiscount) * 100) / 100
+  );
+
+  const handleApplyCoupon = async (overrideCode) => {
+    const codeToApply = String(overrideCode ?? couponInput).trim().toUpperCase();
+    if (!codeToApply) {
+      setCouponError('Please enter a coupon code');
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      toast.error('Please log in to apply a coupon');
+      return;
+    }
+
+    setApplyingCoupon(true);
+    setCouponError('');
+    try {
+      const subtotalForCoupon = calculateTotal() || initialTotalAmount;
+      const response = await fetch('https://cctvshoppee.onrender.com/api/coupons/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          code: codeToApply,
+          orderSubtotal: subtotalForCoupon,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        const errMsg = data?.message || 'Invalid or ineligible coupon code';
+        setAppliedCoupon(null);
+        setCouponError(errMsg);
+        toast.error(errMsg);
+        return;
+      }
+
+      setAppliedCoupon(data);
+      setCouponInput(data.code);
+      setShowAvailableCoupons(false);
+      toast.success(data.message || `Coupon "${data.code}" applied!`);
+    } catch (err) {
+      const errMsg = 'Unable to validate coupon right now. Please try again.';
+      setCouponError(errMsg);
+      toast.error(errMsg);
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+    toast.info('Coupon removed');
   };
 
   const validateForm = () => {
@@ -200,6 +294,7 @@ function Checkout() {
           },
           paymentMethod: selectedPaymentMethod === 'ONLINE' ? 'Card' : 'COD',
           superCoinsUsed,
+          couponCode: appliedCoupon ? appliedCoupon.code : null,
         }),
       });
 
@@ -633,10 +728,161 @@ function Checkout() {
                           SuperCoins for this order!
                         </p>
                       </div>
+                      {/* Apply Coupon Box (Flipkart-style) */}
+                      <div
+                        style={{
+                          margin: '14px 0',
+                          padding: '14px',
+                          backgroundColor: '#F8FAFC',
+                          borderRadius: '10px',
+                          border: '1px dashed #CBD5E1',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                          <span style={{ fontWeight: 700, fontSize: '14px', color: '#1E293B' }}>
+                            <i className="las la-tag" style={{ color: '#2874F0', marginRight: '6px', fontSize: '17px' }}></i>
+                            Apply Coupon
+                          </span>
+                          {availableCoupons.length > 0 && !appliedCoupon && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAvailableCoupons((prev) => !prev)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#2874F0',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              {showAvailableCoupons ? 'Hide Coupons' : `View Coupons (${availableCoupons.length})`}
+                            </button>
+                          )}
+                        </div>
+
+                        {appliedCoupon ? (
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              backgroundColor: '#ECFDF5',
+                              border: '1px solid #6EE7B7',
+                              borderRadius: '8px',
+                              padding: '10px 12px',
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontSize: '13px', fontWeight: 700, color: '#065F46' }}>
+                                ✔ Coupon &quot;{appliedCoupon.code}&quot; applied!
+                              </div>
+                              <div style={{ fontSize: '12px', color: '#047857' }}>
+                                You saved ₹{appliedCoupon.discountAmount} on this order
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleRemoveCoupon}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#DC2626',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Enter Coupon Code (e.g. WELCOME100)"
+                                value={couponInput}
+                                onChange={(e) => {
+                                  setCouponInput(e.target.value.toUpperCase());
+                                  if (couponError) setCouponError('');
+                                }}
+                                style={{ textTransform: 'uppercase', fontWeight: 600 }}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                onClick={() => handleApplyCoupon()}
+                                disabled={applyingCoupon}
+                                style={{ backgroundColor: '#2874F0', borderColor: '#2874F0', minWidth: '80px', fontWeight: 600 }}
+                              >
+                                {applyingCoupon ? '...' : 'Apply'}
+                              </button>
+                            </div>
+                            {couponError && (
+                              <p style={{ color: '#DC2626', fontSize: '12px', margin: '6px 0 0', fontWeight: 600 }}>
+                                {couponError}
+                              </p>
+                            )}
+                          </>
+                        )}
+
+                        {showAvailableCoupons && availableCoupons.length > 0 && !appliedCoupon && (
+                          <div style={{ marginTop: '10px', maxHeight: '160px', overflowY: 'auto' }}>
+                            {availableCoupons.map((c) => (
+                              <div
+                                key={c.code}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  background: '#FFFFFF',
+                                  border: '1px solid #E2E8F0',
+                                  borderRadius: '6px',
+                                  padding: '8px 10px',
+                                  marginBottom: '6px',
+                                }}
+                              >
+                                <div>
+                                  <strong style={{ fontSize: '13px', color: '#2874F0' }}>{c.code}</strong>
+                                  <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                                    {c.discountType === 'percentage'
+                                      ? `${c.discountValue}% OFF`
+                                      : `₹${c.discountValue} OFF`}
+                                    {c.minimumOrderAmount > 0 ? ` • Min ₹${c.minimumOrderAmount}` : ''}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-primary"
+                                  onClick={() => handleApplyCoupon(c.code)}
+                                  style={{ fontSize: '12px', padding: '2px 10px' }}
+                                >
+                                  Apply
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {appliedCoupon && (
+                        <li className="tp-order-info-list-desc">
+                          <p style={{ color: '#16A34A', fontWeight: 600 }}>
+                            Coupon Discount ({appliedCoupon.code})
+                          </p>
+                          <span style={{ color: '#16A34A', fontWeight: 700 }}>
+                            -₹{couponDiscount}
+                          </span>
+                        </li>
+                      )}
+
                       {/* Total Amount */}
                       <li className="tp-order-info-list-total">
                         <span>Total</span>
-                        <span>₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount}</span>
+                        <span>₹{finalPayableAmount}</span>
                       </li>
                     </ul>
                   </div>
@@ -823,12 +1069,12 @@ function Checkout() {
                         ) : selectedPaymentMethod === 'ONLINE' ? (
                           <>
                             <i className="las la-lock" style={{ fontSize: '18px' }}></i>
-                            Proceed to Pay ₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount}
+                            Proceed to Pay ₹{finalPayableAmount}
                           </>
                         ) : (
                           <>
                             <i className="las la-box" style={{ fontSize: '18px' }}></i>
-                            Place Order via COD (₹{useSuperCoins ? initialTotalAmount - Math.min(50, balance) : initialTotalAmount})
+                            Place Order via COD (₹{finalPayableAmount})
                           </>
                         )}
                       </button>
