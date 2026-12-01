@@ -242,3 +242,21 @@ exports.toggleOffer = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// ADMIN: Delete offer & assignments
+exports.deleteOffer = async (req, res) => {
+  try {
+    const offer = await Offer.findByIdAndDelete(req.params.id);
+    if (!offer) {
+      return res.status(404).json({ success: false, message: 'Offer not found' });
+    }
+
+    await UserOffer.deleteMany({ offerId: offer._id });
+    return res.status(200).json({
+      success: true,
+      message: `Offer "${offer.code}" deleted successfully`,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

@@ -8,6 +8,12 @@ import {
   CardContent,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  IconButton,
   List,
   ListItem,
   ListItemText,
@@ -20,8 +26,10 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import { Delete as DeleteIcon } from '@mui/icons-material';
 import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const INITIAL_FORM = {
@@ -49,6 +57,8 @@ const CustomerOffers = () => {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -142,6 +152,26 @@ const CustomerOffers = () => {
       await loadData();
     } catch (error) {
       setFeedback({ type: 'error', text: 'Failed to update offer status' });
+    }
+  };
+
+  const confirmDeleteOffer = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await axios.delete(`${API_URL}/api/offers/${deleteTarget._id}`, {
+        headers: getAdminAuthHeaders(),
+      });
+      setFeedback({
+        type: 'success',
+        text: res.data?.message || `Offer "${deleteTarget.code}" deleted!`,
+      });
+      setDeleteTarget(null);
+      await loadData();
+    } catch (error) {
+      setFeedback({ type: 'error', text: 'Failed to delete offer' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -397,9 +427,21 @@ const CustomerOffers = () => {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Button size="small" variant="outlined" onClick={() => handleToggleOffer(offer._id)}>
-                      {offer.isActive ? 'Deactivate' : 'Activate'}
-                    </Button>
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
+                      <Button size="small" variant="outlined" onClick={() => handleToggleOffer(offer._id)}>
+                        {offer.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                      <Tooltip title="Delete Offer">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          aria-label="Delete offer"
+                          onClick={() => setDeleteTarget(offer)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))
@@ -407,6 +449,26 @@ const CustomerOffers = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+      >
+        <DialogTitle>Delete Offer?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete offer <strong>{deleteTarget?.code}</strong>? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button onClick={confirmDeleteOffer} color="error" variant="contained" disabled={deleting}>
+            {deleting ? 'Deleting...' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

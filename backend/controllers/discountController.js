@@ -250,3 +250,78 @@ exports.notifyDiscountCustomers = async (req, res) => {
     });
   }
 };
+
+exports.updateDiscount = async (req, res) => {
+  try {
+    const {
+      name,
+      discountType,
+      discountValue,
+      targetType,
+      productIds = [],
+      category,
+      customerTargetType = 'all',
+      targetUsers = [],
+      startDate,
+      endDate,
+    } = req.body;
+
+    const existing = await Discount.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Discount not found' });
+    }
+
+    const value = Number(discountValue);
+    if (!Number.isFinite(value) || value <= 0) {
+      return res.status(400).json({ success: false, message: 'Discount value must be greater than 0' });
+    }
+    if (discountType === 'percentage' && value > 100) {
+      return res.status(400).json({
+        success: false,
+        message: `Percentage discount must be between 1 and 100. Select "Flat Amount (₹)" to give ₹${value} off.`,
+      });
+    }
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      return res.status(400).json({ success: false, message: 'Invalid discount dates' });
+    }
+
+    existing.name = String(name).trim();
+    existing.discountType = discountType;
+    existing.discountValue = value;
+    existing.targetType = targetType;
+    existing.productIds = targetType === 'product' ? productIds : [];
+    existing.category = targetType === 'category' ? String(category || '').trim() : undefined;
+    existing.customerTargetType = customerTargetType;
+    existing.targetUsers = customerTargetType === 'specific_users' ? targetUsers : [];
+    existing.startDate = start;
+    existing.endDate = end;
+
+    await existing.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Discount updated successfully',
+      discount: existing,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.deleteDiscount = async (req, res) => {
+  try {
+    const discount = await Discount.findByIdAndDelete(req.params.id);
+    if (!discount) {
+      return res.status(404).json({ success: false, message: 'Discount not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `Discount "${discount.name}" deleted successfully`,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

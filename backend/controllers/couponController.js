@@ -274,3 +274,130 @@ exports.notifyCouponCustomers = async (req, res) => {
     });
   }
 };
+
+exports.updateCoupon = async (req, res) => {
+  try {
+    const {
+      code,
+      description,
+      discountType,
+      discountValue,
+      minimumOrderAmount,
+      maximumDiscount,
+      usageLimit,
+      perUserLimit,
+      customerTargetType = 'all',
+      targetUsers = [],
+      startDate,
+      endDate,
+    } = req.body;
+
+    const existing = await Coupon.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Coupon not found' });
+    }
+
+    if (!code || !discountType || !startDate || !endDate) {
+      return res.status(400).json({ success: false, message: 'Required fields are missing' });
+    }
+
+    const value = Number(discountValue);
+    if (!Number.isFinite(value) || value <= 0) {
+      return res.status(400).json({ success: false, message: 'Discount value must be greater than 0' });
+    }
+    if (discountType === 'percentage' && value > 100) {
+      return res.status(400).json({
+        success: false,
+        message: `Percentage discount must be between 1 and 100. Select "Flat Amount (₹)" to give ₹${value} off.`,
+      });
+    }
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      return res.status(400).json({ success: false, message: 'Invalid coupon dates' });
+    }
+
+    let validTargetUserIds = [];
+    if (customerTargetType === 'specific_users') {
+      if (!Array.isArray(targetUsers) || targetUsers.length === 0) {
+        return res.status(400).json({ success: false, message: 'Select at least one customer' });
+      }
+      const uniqueIds = [...new Set(targetUsers.map(String))];
+      const matchedUsers = await User.find({ _id: { $in: uniqueIds } }).select('_id');
+      validTargetUserIds = matchedUsers.map((u) => u._id);
+    }
+
+    const oldCode = existing.code;
+    const normalizedCode = String(code).trim().toUpperCase();
+
+    existing.code = normalizedCode;
+    existing.description = description;
+    existing.discountType = discountType;
+    existing.discountValue = value;
+    existing.minimumOrderAmount = Number(minimumOrderAmount || 0);
+    existing.maximumDiscount =
+      maximumDiscount == null || maximumDiscount === '' ? null : Number(maximumDiscount);
+    existing.usageLimit = usageLimit == null || usageLimit === '' ? null : Number(usageLimit);
+    existing.perUserLimit = Number(perUserLimit || 1);
+    existing.customerTargetType = customerTargetType;
+    existing.targetUsers = validTargetUserIds;
+    existing.startDate = start;
+    existing.endDate = end;
+
+    await existing.save();
+
+    // Update synced Offer if present
+    await Offer.findOneAndUpdate(
+      { code: oldCode },
+      {
+        title: description || `Coupon ${normalizedCode}`,
+        description: description || `Exclusive coupon code ${normalizedCode}`,
+        code: normalizedCode,
+        discountType,
+        discountValue: value,
+        minimumOrderAmount: existing.minimumOrderAmount,
+        maximumDiscount: existing.maximumDiscount,
+        targetType: customerTargetType === 'specific_users' ? 'specific_users' : 'all',
+        targetUsers: validTargetUserIds,
+        startDate: start,
+        endDate: end,
+        usageLimit: existing.usageLimit,
+        perUserLimit: existing.perUserLimit,
+      }
+    ).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      message: 'Coupon updated successfully',
+      coupon: existing,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ success: false, message: 'Coupon code already exists' });
+    }
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.deleteCoupon = async (req, res) => {
+  try {
+    const coupon = await Coupon.findByIdAndDelete(req.params.id);
+    if (!coupon) {
+      return res.status(404).json({ success: false, message: 'Coupon not found' });
+    }
+
+    // Clean up synced Offer & UserOffer assignments
+    const syncedOffer = await Offer.findOneAndDelete({ code: coupon.code });
+    if (syncedOffer) {
+      await UserOffer.deleteMany({ offerId: syncedOffer._id });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Coupon "${coupon.code}" deleted successfully`,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

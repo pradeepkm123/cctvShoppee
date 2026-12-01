@@ -6,6 +6,7 @@ const {
   getMyOffers,
   getAllOffers,
   toggleOffer,
+  deleteOffer,
 } = require('../controllers/offerController');
 
 // Customer
@@ -15,5 +16,6 @@ router.get('/my-offers', auth, getMyOffers);
 router.post('/', createOffer);
 router.get('/admin/all', getAllOffers);
 router.patch('/:id/toggle', toggleOffer);
+router.delete('/:id', deleteOffer);
 
 module.exports = router;

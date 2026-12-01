@@ -8,7 +8,13 @@ import {
   CardContent,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControlLabel,
+  IconButton,
   List,
   ListItem,
   ListItemText,
@@ -21,8 +27,10 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const INITIAL_FORM = {
@@ -40,6 +48,14 @@ const INITIAL_FORM = {
   endDate: '',
 };
 
+const toDateTimeLocal = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const ManageCoupons = () => {
   const [coupons, setCoupons] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -48,6 +64,9 @@ const ManageCoupons = () => {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
+  const [editingCouponId, setEditingCouponId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCouponsAndCustomers = useCallback(async () => {
     try {
@@ -85,7 +104,36 @@ const ManageCoupons = () => {
     );
   };
 
-  const createCoupon = async (e) => {
+  const handleStartEdit = (coupon) => {
+    setEditingCouponId(coupon._id);
+    setForm({
+      code: coupon.code || '',
+      description: coupon.description || '',
+      discountType: coupon.discountType || 'percentage',
+      discountValue: coupon.discountValue ?? '',
+      minimumOrderAmount: coupon.minimumOrderAmount ?? 0,
+      maximumDiscount: coupon.maximumDiscount ?? '',
+      usageLimit: coupon.usageLimit ?? '',
+      perUserLimit: coupon.perUserLimit ?? 1,
+      customerTargetType: coupon.customerTargetType || 'all',
+      notifyCustomers: false,
+      startDate: toDateTimeLocal(coupon.startDate),
+      endDate: toDateTimeLocal(coupon.endDate),
+    });
+    setSelectedUserIds(
+      (coupon.targetUsers || []).map((u) => (typeof u === 'object' ? u._id : u))
+    );
+    setFeedback({ type: '', text: '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingCouponId(null);
+    setForm(INITIAL_FORM);
+    setSelectedUserIds([]);
+  };
+
+  const handleSubmitCoupon = async (e) => {
     e.preventDefault();
     setFeedback({ type: '', text: '' });
 
@@ -112,25 +160,34 @@ const ManageCoupons = () => {
         ...form,
         targetUsers: form.customerTargetType === 'specific_users' ? selectedUserIds : [],
       };
-      const res = await axios.post(`${API_URL}/api/admin/coupons`, payload, {
-        headers: getAdminAuthHeaders(),
-      });
 
-      const notifiedMsg =
-        res.data?.notifiedCount > 0
-          ? ` and sent notification to ${res.data.notifiedCount} customer(s)`
-          : '';
-      setFeedback({
-        type: 'success',
-        text: `Coupon created successfully${notifiedMsg}!`,
-      });
+      if (editingCouponId) {
+        await axios.put(`${API_URL}/api/admin/coupons/${editingCouponId}`, payload, {
+          headers: getAdminAuthHeaders(),
+        });
+        setFeedback({ type: 'success', text: 'Coupon updated successfully!' });
+        setEditingCouponId(null);
+      } else {
+        const res = await axios.post(`${API_URL}/api/admin/coupons`, payload, {
+          headers: getAdminAuthHeaders(),
+        });
+        const notifiedMsg =
+          res.data?.notifiedCount > 0
+            ? ` and sent notification to ${res.data.notifiedCount} customer(s)`
+            : '';
+        setFeedback({
+          type: 'success',
+          text: `Coupon created successfully${notifiedMsg}!`,
+        });
+      }
+
       setForm(INITIAL_FORM);
       setSelectedUserIds([]);
       await loadCouponsAndCustomers();
     } catch (error) {
       setFeedback({
         type: 'error',
-        text: error.response?.data?.message || 'Coupon creation failed',
+        text: error.response?.data?.message || 'Coupon save failed',
       });
     } finally {
       setLoading(false);
@@ -172,6 +229,32 @@ const ManageCoupons = () => {
     }
   };
 
+  const confirmDeleteCoupon = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await axios.delete(`${API_URL}/api/admin/coupons/${deleteTarget._id}`, {
+        headers: getAdminAuthHeaders(),
+      });
+      setFeedback({
+        type: 'success',
+        text: res.data?.message || `Coupon "${deleteTarget.code}" deleted!`,
+      });
+      if (editingCouponId === deleteTarget._id) {
+        handleCancelEdit();
+      }
+      setDeleteTarget(null);
+      await loadCouponsAndCustomers();
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to delete coupon',
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
@@ -187,9 +270,9 @@ const ManageCoupons = () => {
       <Card sx={{ mb: 4, borderRadius: 3 }}>
         <CardContent>
           <Typography variant="h6" fontWeight={600} sx={{ mb: 2.5 }}>
-            Create New Coupon
+            {editingCouponId ? `Edit Coupon (${form.code})` : 'Create New Coupon'}
           </Typography>
-          <Box component="form" onSubmit={createCoupon}>
+          <Box component="form" onSubmit={handleSubmitCoupon}>
             <Box
               sx={{
                 display: 'grid',
@@ -383,24 +466,39 @@ const ManageCoupons = () => {
                 gap: 2,
               }}
             >
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={form.notifyCustomers}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        notifyCustomers: e.target.checked,
-                      }))
-                    }
-                  />
-                }
-                label="Assign to My Offers & send instant notification to selected customers"
-              />
+              {!editingCouponId ? (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={form.notifyCustomers}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          notifyCustomers: e.target.checked,
+                        }))
+                      }
+                    />
+                  }
+                  label="Assign to My Offers & send instant notification to selected customers"
+                />
+              ) : (
+                <Box />
+              )}
 
-              <Button type="submit" variant="contained" disabled={loading}>
-                {loading ? 'Creating & Sending...' : 'Create Coupon & Send'}
-              </Button>
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                {editingCouponId && (
+                  <Button variant="outlined" color="secondary" onClick={handleCancelEdit}>
+                    Cancel Edit
+                  </Button>
+                )}
+                <Button type="submit" variant="contained" disabled={loading}>
+                  {loading
+                    ? 'Saving...'
+                    : editingCouponId
+                    ? 'Update Coupon'
+                    : 'Create Coupon & Send'}
+                </Button>
+              </Box>
             </Box>
           </Box>
         </CardContent>
@@ -480,7 +578,7 @@ const ManageCoupons = () => {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
                       <Button
                         size="small"
                         variant="contained"
@@ -496,6 +594,26 @@ const ManageCoupons = () => {
                       >
                         {coupon.isActive ? 'Deactivate' : 'Activate'}
                       </Button>
+                      <Tooltip title="Edit Coupon">
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          aria-label="Edit coupon"
+                          onClick={() => handleStartEdit(coupon)}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete Coupon">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          aria-label="Delete coupon"
+                          onClick={() => setDeleteTarget(coupon)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -504,6 +622,32 @@ const ManageCoupons = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+      >
+        <DialogTitle>Delete Coupon?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete coupon <strong>{deleteTarget?.code}</strong>? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmDeleteCoupon}
+            color="error"
+            variant="contained"
+            disabled={deleting}
+          >
+            {deleting ? 'Deleting...' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

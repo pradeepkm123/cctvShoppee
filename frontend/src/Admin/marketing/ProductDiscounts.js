@@ -8,8 +8,14 @@ import {
   CardContent,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControl,
   FormControlLabel,
+  IconButton,
   InputLabel,
   List,
   ListItem,
@@ -25,8 +31,10 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const INITIAL_FORM = {
@@ -42,6 +50,14 @@ const INITIAL_FORM = {
   endDate: '',
 };
 
+const toDateTimeLocal = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const ProductDiscounts = () => {
   const [discounts, setDiscounts] = useState([]);
   const [products, setProducts] = useState([]);
@@ -52,6 +68,9 @@ const ProductDiscounts = () => {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
+  const [editingDiscountId, setEditingDiscountId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -90,7 +109,34 @@ const ProductDiscounts = () => {
     );
   };
 
-  const handleCreate = async (e) => {
+  const handleStartEdit = (d) => {
+    setEditingDiscountId(d._id);
+    setForm({
+      name: d.name || '',
+      discountType: d.discountType || 'percentage',
+      discountValue: d.discountValue ?? '',
+      targetType: d.targetType || 'product',
+      productIds: (d.productIds || []).map((p) => (typeof p === 'object' ? p._id : p)),
+      category: d.category || '',
+      customerTargetType: d.customerTargetType || 'all',
+      notifyCustomers: false,
+      startDate: toDateTimeLocal(d.startDate),
+      endDate: toDateTimeLocal(d.endDate),
+    });
+    setSelectedUserIds(
+      (d.targetUsers || []).map((u) => (typeof u === 'object' ? u._id : u))
+    );
+    setFeedback({ type: '', text: '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingDiscountId(null);
+    setForm(INITIAL_FORM);
+    setSelectedUserIds([]);
+  };
+
+  const handleSubmitDiscount = async (e) => {
     e.preventDefault();
     setFeedback({ type: '', text: '' });
 
@@ -117,24 +163,32 @@ const ProductDiscounts = () => {
         ...form,
         targetUsers: form.customerTargetType === 'specific_users' ? selectedUserIds : [],
       };
-      const res = await axios.post(`${API_URL}/api/admin/discounts`, payload, {
-        headers: getAdminAuthHeaders(),
-      });
-      const notifiedMsg =
-        res.data?.notifiedCount > 0
-          ? ` and sent notification to ${res.data.notifiedCount} customer(s)`
-          : '';
-      setFeedback({
-        type: 'success',
-        text: `Product discount created successfully${notifiedMsg}!`,
-      });
+      if (editingDiscountId) {
+        await axios.put(`${API_URL}/api/admin/discounts/${editingDiscountId}`, payload, {
+          headers: getAdminAuthHeaders(),
+        });
+        setFeedback({ type: 'success', text: 'Product discount updated successfully!' });
+        setEditingDiscountId(null);
+      } else {
+        const res = await axios.post(`${API_URL}/api/admin/discounts`, payload, {
+          headers: getAdminAuthHeaders(),
+        });
+        const notifiedMsg =
+          res.data?.notifiedCount > 0
+            ? ` and sent notification to ${res.data.notifiedCount} customer(s)`
+            : '';
+        setFeedback({
+          type: 'success',
+          text: `Product discount created successfully${notifiedMsg}!`,
+        });
+      }
       setForm(INITIAL_FORM);
       setSelectedUserIds([]);
       await loadData();
     } catch (error) {
       setFeedback({
         type: 'error',
-        text: error.response?.data?.message || 'Failed to create discount',
+        text: error.response?.data?.message || 'Failed to save discount',
       });
     } finally {
       setLoading(false);
@@ -173,6 +227,32 @@ const ProductDiscounts = () => {
     }
   };
 
+  const confirmDeleteDiscount = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await axios.delete(`${API_URL}/api/admin/discounts/${deleteTarget._id}`, {
+        headers: getAdminAuthHeaders(),
+      });
+      setFeedback({
+        type: 'success',
+        text: res.data?.message || `Discount "${deleteTarget.name}" deleted!`,
+      });
+      if (editingDiscountId === deleteTarget._id) {
+        handleCancelEdit();
+      }
+      setDeleteTarget(null);
+      await loadData();
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to delete discount',
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
@@ -188,11 +268,12 @@ const ProductDiscounts = () => {
       <Card sx={{ mb: 4, borderRadius: 3 }}>
         <CardContent>
           <Typography variant="h6" fontWeight={600} sx={{ mb: 2.5 }}>
-            Create Product / Category Discount
+            {editingDiscountId
+              ? `Edit Discount (${form.name})`
+              : 'Create Product / Category Discount'}
           </Typography>
 
-          <Box component="form" onSubmit={handleCreate}>
-            {/* Row 1: Discount details */}
+          <Box component="form" onSubmit={handleSubmitDiscount}>
             <Box
               sx={{
                 display: 'grid',
@@ -247,7 +328,6 @@ const ProductDiscounts = () => {
               />
             </Box>
 
-            {/* Row 2: Product / Category target */}
             <Box
               sx={{
                 display: 'grid',
@@ -315,7 +395,6 @@ const ProductDiscounts = () => {
               )}
             </Box>
 
-            {/* Row 3: Customer Target & Dates */}
             <Box
               sx={{
                 display: 'grid',
@@ -362,7 +441,6 @@ const ProductDiscounts = () => {
               />
             </Box>
 
-            {/* Row 4: Customer Selector */}
             {form.customerTargetType === 'specific_users' && (
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
                 <Box
@@ -418,7 +496,6 @@ const ProductDiscounts = () => {
               </Paper>
             )}
 
-            {/* Row 5: Notification option & Submit */}
             <Box
               sx={{
                 display: 'flex',
@@ -428,24 +505,39 @@ const ProductDiscounts = () => {
                 gap: 2,
               }}
             >
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={form.notifyCustomers}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        notifyCustomers: e.target.checked,
-                      }))
-                    }
-                  />
-                }
-                label="Send instant real-time notification to selected customers"
-              />
+              {!editingDiscountId ? (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={form.notifyCustomers}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          notifyCustomers: e.target.checked,
+                        }))
+                      }
+                    />
+                  }
+                  label="Send instant real-time notification to selected customers"
+                />
+              ) : (
+                <Box />
+              )}
 
-              <Button type="submit" variant="contained" size="medium" disabled={loading}>
-                {loading ? 'Creating & Sending...' : 'Create Discount & Send'}
-              </Button>
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                {editingDiscountId && (
+                  <Button variant="outlined" color="secondary" onClick={handleCancelEdit}>
+                    Cancel Edit
+                  </Button>
+                )}
+                <Button type="submit" variant="contained" size="medium" disabled={loading}>
+                  {loading
+                    ? 'Saving...'
+                    : editingDiscountId
+                    ? 'Update Discount'
+                    : 'Create Discount & Send'}
+                </Button>
+              </Box>
             </Box>
           </Box>
         </CardContent>
@@ -510,7 +602,7 @@ const ProductDiscounts = () => {
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
                       <Button
                         size="small"
                         variant="contained"
@@ -525,6 +617,26 @@ const ProductDiscounts = () => {
                       >
                         {d.isActive ? 'Deactivate' : 'Activate'}
                       </Button>
+                      <Tooltip title="Edit Discount">
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          aria-label="Edit discount"
+                          onClick={() => handleStartEdit(d)}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete Discount">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          aria-label="Delete discount"
+                          onClick={() => setDeleteTarget(d)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -533,6 +645,32 @@ const ProductDiscounts = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+      >
+        <DialogTitle>Delete Discount?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete discount <strong>{deleteTarget?.name}</strong>? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmDeleteDiscount}
+            color="error"
+            variant="contained"
+            disabled={deleting}
+          >
+            {deleting ? 'Deleting...' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };
