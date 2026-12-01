@@ -17,10 +17,23 @@ const Notifications = () => {
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead, deleteNotification } =
     useNotifications();
   const [filter, setFilter] = useState('all');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
 
   const displayedNotifications =
     filter === 'unread' ? notifications.filter((n) => !n.isRead) : notifications;
+
+  const confirmDeleteNotification = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      await deleteNotification(deleteTarget._id);
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const openNotification = (item) => {
     if (!item.isRead) {
@@ -170,9 +183,10 @@ const Notifications = () => {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteNotification(item._id);
+                          setDeleteTarget(item);
                         }}
                         title="Delete notification"
+                        aria-label="Delete notification"
                         style={{
                           border: 'none',
                           background: 'transparent',
@@ -199,6 +213,84 @@ const Notifications = () => {
           </div>
         </div>
       </main>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          onClick={() => !deleting && setDeleteTarget(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(17, 24, 39, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              maxWidth: '420px',
+              width: '100%',
+              padding: '24px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  backgroundColor: '#FEE2E2',
+                  color: '#DC2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '20px',
+                  flexShrink: 0,
+                }}
+              >
+                <i className="las la-trash-alt"></i>
+              </div>
+              <h5 style={{ margin: 0, fontWeight: 700, color: '#111827' }}>
+                Delete Notification?
+              </h5>
+            </div>
+
+            <p style={{ color: '#4B5563', fontSize: '14px', marginBottom: '8px' }}>
+              Are you sure you want to delete <strong>{deleteTarget.title}</strong>?
+            </p>
+            <p style={{ color: '#6B7280', fontSize: '13px', marginBottom: '20px' }}>
+              This action cannot be undone.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm px-3"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm px-3"
+                onClick={confirmDeleteNotification}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting...' : 'Yes, Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </div>
   );
