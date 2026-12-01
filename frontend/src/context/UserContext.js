@@ -41,7 +41,9 @@ export const UserProvider = ({ children }) => {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userId');
     setUser(null);
+    window.dispatchEvent(new Event('authChange'));
   };
 
   return (

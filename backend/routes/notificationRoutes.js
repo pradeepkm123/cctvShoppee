@@ -1,21 +1,25 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const notificationController = require("../controllers/notificationController");
-const { authenticate } = require("../middleware/authMiddleware");
+const auth = require('../middleware/auth');
+const adminAuth = require('../middleware/adminAuth');
+const {
+  getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
+  deleteNotification,
+  adminSendNotification,
+} = require('../controllers/notificationController');
 
-// All notification routes are protected
-router.use(authenticate);
+// Customer APIs
+router.get('/', auth, getNotifications);
+router.get('/unread-count', auth, getUnreadCount);
+router.put('/read-all', auth, markAllAsRead);
+router.put('/read/:id', auth, markAsRead);
+router.put('/:id/read', auth, markAsRead);
+router.delete('/:id', auth, deleteNotification);
 
-// Get all notifications for user
-router.get("/", notificationController.getNotifications);
-
-// Mark notification as read
-router.put("/:id/read", notificationController.markAsRead);
-
-// Mark all as read
-router.put("/read-all", notificationController.markAllAsRead);
-
-// Delete a notification
-router.delete("/:id", notificationController.deleteNotification);
+// Admin API
+router.post('/admin/send', auth, adminAuth, adminSendNotification);
 
 module.exports = router;

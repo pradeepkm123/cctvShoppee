@@ -1,76 +1,170 @@
-const Notification = require("../models/Notification");
+const Notification = require('../models/Notification');
+const User = require('../models/User');
+const { sendNotification, emitNotifications } = require('../services/notificationService');
 
-// ✅ Get all notifications for the logged-in user
+const getUserId = (req) => req.user?.userId || req.user?._id || req.user?.id;
+
+// Get logged-in customer's notifications
 exports.getNotifications = async (req, res) => {
-    try {
-        const notifications = await Notification.find({ recipient: req.user.id })
-            .sort({ createdAt: -1 })
-            .limit(50);
-        res.status(200).json(notifications);
-    } catch (error) {
-        res.status(500).json({ message: "Error fetching notifications", error: error.message });
-    }
+  try {
+    const userId = getUserId(req);
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+    const userFilter = { $or: [{ userId }, { recipient: userId }] };
+
+    const [notifications, unreadCount, total] = await Promise.all([
+      Notification.find(userFilter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Notification.countDocuments({ ...userFilter, isRead: false }),
+      Notification.countDocuments(userFilter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      notifications,
+      unreadCount,
+      page,
+      total,
+      hasMore: page * limit < total,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
 };
 
-// ✅ Mark a notification as read
+// Get unread count
+exports.getUnreadCount = async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const count = await Notification.countDocuments({
+      $or: [{ userId }, { recipient: userId }],
+      isRead: false,
+    });
+    return res.status(200).json({ success: true, count });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Mark one notification as read
 exports.markAsRead = async (req, res) => {
-    try {
-        const notification = await Notification.findOneAndUpdate(
-            { _id: req.params.id, recipient: req.user.id },
-            { isRead: true },
-            { new: true }
-        );
-        if (!notification) {
-            return res.status(404).json({ message: "Notification not found" });
-        }
-        res.status(200).json(notification);
-    } catch (error) {
-        res.status(500).json({ message: "Error updating notification", error: error.message });
+  try {
+    const userId = getUserId(req);
+    const notification = await Notification.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        $or: [{ userId }, { recipient: userId }],
+      },
+      { isRead: true, readAt: new Date() },
+      { new: true }
+    );
+
+    if (!notification) {
+      return res.status(404).json({ success: false, message: 'Notification not found' });
     }
+
+    return res.status(200).json({ success: true, notification });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
 };
 
-// ✅ Mark all notifications as read for the user
+// Mark all notifications as read
 exports.markAllAsRead = async (req, res) => {
-    try {
-        await Notification.updateMany({ recipient: req.user.id, isRead: false }, { isRead: true });
-        res.status(200).json({ message: "All notifications marked as read" });
-    } catch (error) {
-        res.status(500).json({ message: "Error updating notifications", error: error.message });
-    }
+  try {
+    const userId = getUserId(req);
+    await Notification.updateMany(
+      {
+        $or: [{ userId }, { recipient: userId }],
+        isRead: false,
+      },
+      { isRead: true, readAt: new Date() }
+    );
+    return res.status(200).json({ success: true, message: 'All notifications marked as read' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
 };
 
-// ✅ Create a notification (Internal usage or Admin)
-exports.createNotification = async (recipientId, title, message, type, link) => {
-    try {
-        // Handle if recipientId is a populated user object
-        const targetId = recipientId._id || recipientId;
-
-        const newNotification = new Notification({
-            recipient: targetId,
-            title,
-            message,
-            type,
-            link,
-        });
-        await newNotification.save();
-        return newNotification;
-    } catch (error) {
-        console.error("Error creating notification:", error.message);
-    }
-};
-
-// ✅ Delete a specific notification
+// Delete notification belonging to logged-in customer
 exports.deleteNotification = async (req, res) => {
-    try {
-        const notification = await Notification.findOneAndDelete({
-            _id: req.params.id,
-            recipient: req.user.id,
-        });
-        if (!notification) {
-            return res.status(404).json({ message: "Notification not found" });
-        }
-        res.status(200).json({ message: "Notification deleted" });
-    } catch (error) {
-        res.status(500).json({ message: "Error deleting notification", error: error.message });
+  try {
+    const userId = getUserId(req);
+    const notification = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      $or: [{ userId }, { recipient: userId }],
+    });
+
+    if (!notification) {
+      return res.status(404).json({ success: false, message: 'Notification not found' });
     }
+
+    return res.status(200).json({ success: true, message: 'Notification deleted' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Admin sends a notification to selected users or everyone
+exports.adminSendNotification = async (req, res) => {
+  try {
+    const { userIds, sendToAll, title, message, type, image, redirectUrl } = req.body;
+
+    if (!title || !message) {
+      return res.status(400).json({ success: false, message: 'Title and message are required' });
+    }
+
+    let recipients;
+    if (sendToAll === true) {
+      recipients = await User.find({}).select('_id');
+    } else {
+      if (!Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({ success: false, message: 'Select at least one customer' });
+      }
+      recipients = await User.find({ _id: { $in: userIds } }).select('_id');
+    }
+
+    const notifications = recipients.map((user) => ({
+      userId: user._id,
+      recipient: user._id,
+      title: String(title).trim(),
+      message,
+      type: type || 'general',
+      image: image || '',
+      redirectUrl: redirectUrl || '',
+      link: redirectUrl || '',
+    }));
+
+    if (notifications.length > 0) {
+      const created = await Notification.insertMany(notifications);
+      emitNotifications(created);
+    }
+
+    return res.status(200).json({
+      success: true,
+      sentCount: notifications.length,
+      message: 'Notifications sent successfully',
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Backward-compatible helper used by orderController & adminOrderController
+exports.createNotification = async (recipientId, title, message, type = 'order', link = '') => {
+  try {
+    if (!recipientId) return null;
+    return await sendNotification({
+      userId: recipientId,
+      title,
+      message,
+      type,
+      redirectUrl: link,
+    });
+  } catch (error) {
+    console.error('Error creating notification:', error.message);
+    return null;
+  }
 };

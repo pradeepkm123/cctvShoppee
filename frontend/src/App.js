@@ -15,6 +15,9 @@ import Myaccount from "./Pages/Myaccount";
 import AccountDetails from "./Pages/AccountDetails";
 import { UserProvider } from './context/UserContext';
 import { WishlistProvider } from '../src/Components/WishlistContext';
+import { NotificationProvider } from './context/NotificationContext';
+import Notifications from './Pages/Notifications';
+import MyOffers from './Pages/MyOffers';
 import Order from './Pages/Order';
 import OrderDetails from './Pages/OrderDetails';
 import OrderList from './Pages/OrderList';
@@ -39,8 +42,9 @@ function App() {
   return (
     <BrowserRouter>
       <UserProvider>
-        <WishlistProvider>
-          <Routes>
+        <NotificationProvider>
+          <WishlistProvider>
+            <Routes>
             {/* Public routes */}
             <Route path="/" element={<Home />} />
             <Route path="/category" element={<Category />} />
@@ -58,6 +62,9 @@ function App() {
             <Route path="admin/product" element={<AdminProduct />} />
             <Route path="/admin/order" element={<AdminOrder />} />
             <Route path="/order_details/:orderId" element={<OrderDetails />} />
+            <Route path="/order-details/:orderId" element={<OrderDetails />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/offers" element={<MyOffers />} />
             <Route path="/account" element={<Myaccount />} />
             <Route path="/orders" element={<Order />} />
             <Route path="/orderslist" element={<OrderList />} />
@@ -93,7 +100,8 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <PopupAd />
-        </WishlistProvider>
+          </WishlistProvider>
+        </NotificationProvider>
       </UserProvider>
     </BrowserRouter>
   );

@@ -1,64 +1,63 @@
-// const socketIo = require('socket.io');
-
-// let io;
-
-// const init = (server) => {
-//   io = socketIo(server, {
-//     cors: {
-//       origin: "http://localhost:3000", // Replace with your frontend URL
-//       methods: ["GET", "POST"],
-//       credentials: true,
-//     },
-//   });
-
-//   io.on('connection', (socket) => {
-//     console.log('New client connected:', socket.id);
-
-//     socket.on('joinChat', (chatId) => {
-//       socket.join(chatId);
-//       console.log(`User joined chat: ${chatId}`);
-//     });
-
-//     socket.on('sendMessage', (message) => {
-//       io.to(message.chatId).emit('receiveMessage', message);
-//     });
-
-//     socket.on('disconnect', () => {
-//       console.log('Client disconnected:', socket.id);
-//     });
-//   });
-// };
-
-// const getIO = () => {
-//   if (!io) {
-//     throw new Error('Socket.IO not initialized!');
-//   }
-//   return io;
-// };
-
-// module.exports = { init, getIO };
-
-
-
-
-
 const socketIo = require('socket.io');
+const jwt = require('jsonwebtoken');
+
 let io;
 
 const init = (server) => {
+  const allowedOrigin = process.env.FRONTEND_URL || process.env.CLIENT_URL || '*';
+
   io = socketIo(server, {
     cors: {
-      origin: (origin, callback) => callback(null, true),
-      methods: ["GET", "POST", "DELETE"],
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigin === '*') {
+          return callback(null, true);
+        }
+        const allowedList = allowedOrigin.split(',').map((o) => o.trim());
+        if (allowedList.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, true);
+      },
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
       credentials: true,
     },
   });
 
-  // ✅ When a new client connects
-  io.on('connection', (socket) => {
-    console.log(`🟢 [Socket Connected] ID: ${socket.id}`);
+  // Authenticate customer sockets via JWT when token is provided
+  io.use((socket, next) => {
+    try {
+      const authToken =
+        socket.handshake.auth?.token ||
+        socket.handshake.headers?.authorization?.replace('Bearer ', '');
 
-    // ✅ Join a chat room (user or admin)
+      if (!authToken) {
+        // Allow legacy unauthenticated chat sockets without assigning a user room
+        return next();
+      }
+
+      const decoded = jwt.verify(authToken, process.env.JWT_SECRET);
+      const userId = decoded.userId || decoded._id || decoded.id;
+      if (!userId) {
+        return next(new Error('Invalid token'));
+      }
+
+      socket.userId = String(userId);
+      return next();
+    } catch (error) {
+      return next(new Error('Invalid or expired token'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    if (socket.userId) {
+      const userRoom = `user_${socket.userId}`;
+      socket.join(userRoom);
+      console.log(`🟢 [Socket Connected] Customer ${socket.userId} joined room ${userRoom}`);
+    } else {
+      console.log(`🟢 [Socket Connected] Guest/Chat ID: ${socket.id}`);
+    }
+
+    // Chat room handlers (preserved for existing ChatModal & AdminChat)
     socket.on('joinChat', (chatId) => {
       if (chatId) {
         socket.join(chatId);
@@ -68,7 +67,6 @@ const init = (server) => {
       }
     });
 
-    // ✅ When a new message is sent (via frontend socket)
     socket.on('sendMessage', (message) => {
       if (!message?.chatId) {
         console.warn(`⚠️ [Socket Message] No chatId in message from ${socket.id}`);
@@ -76,15 +74,10 @@ const init = (server) => {
       }
 
       console.log(`📨 [Socket Message] From ${socket.id} → Chat ${message.chatId}`);
-
-      // Send message to that room
       io.to(message.chatId).emit('receiveMessage', message);
-
-      // Broadcast globally for admin dashboards
       io.emit('newMessage', message);
     });
 
-    // ✅ When a message is deleted
     socket.on('deleteMessage', (data) => {
       if (!data?.chatId || !data?.messageId) {
         console.warn('⚠️ [Socket Delete] Missing data:', data);
@@ -94,16 +87,18 @@ const init = (server) => {
       io.to(data.chatId).emit('messageDeleted', { messageId: data.messageId });
     });
 
-    // ✅ Optional: typing indicator
     socket.on('typing', ({ chatId, sender }) => {
       if (chatId && sender) {
         socket.to(chatId).emit('userTyping', { chatId, sender });
       }
     });
 
-    // ✅ Disconnect handling
     socket.on('disconnect', (reason) => {
-      console.log(`🔴 [Socket Disconnected] ${socket.id} — Reason: ${reason}`);
+      if (socket.userId) {
+        console.log(`🔴 [Socket Disconnected] Customer ${socket.userId} — Reason: ${reason}`);
+      } else {
+        console.log(`🔴 [Socket Disconnected] ${socket.id} — Reason: ${reason}`);
+      }
     });
   });
 
@@ -111,7 +106,6 @@ const init = (server) => {
   return io;
 };
 
-// ✅ Global getter
 const getIO = () => {
   if (!io) {
     throw new Error('❌ Socket.IO not initialized! Did you forget socket.init(server)?');
@@ -119,4 +113,8 @@ const getIO = () => {
   return io;
 };
 
-module.exports = { init, getIO };
+module.exports = {
+  init,
+  initializeSocket: init,
+  getIO,
+};

@@ -163,6 +163,7 @@ const slideRoutes = require('./routes/slideRoutes');
 const clientRoutes = require('./routes/clientRoutes');
 const popupRoutes = require('./routes/popupRoutes');
 const whatsappRoutes = require('./routes/whatsappRoutes');
+const offerRoutes = require('./routes/offerRoutes');
 
 // Initialize Express
 const app = express();
@@ -244,6 +245,7 @@ app.use('/api/slides', slideRoutes);
 app.use('/api/clients', clientRoutes);
 app.use('/api/popups', popupRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/offers', offerRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/whatsapp', whatsappRoutes);
 

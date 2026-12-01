@@ -489,6 +489,10 @@ function Login() {
 
       if (token) {
         localStorage.setItem('token', token);
+        if (data?.userId) {
+          localStorage.setItem('userId', data.userId);
+        }
+        window.dispatchEvent(new Event('authChange'));
       }
 
       toast.success('Login successful!');

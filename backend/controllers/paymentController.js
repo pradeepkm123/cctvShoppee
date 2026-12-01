@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const Product = require('../models/Product');
 const whatsappService = require('../services/whatsappService');
+const { sendNotification } = require('../services/notificationService');
 
 /**
  * Helper to extract user ID from req.user
@@ -289,11 +290,18 @@ exports.verifyPayment = async (req, res) => {
 
     console.log(`✅ [Razorpay] Payment verified! Order #${payment.orderId} marked Confirmed & Paid.`);
 
-    // 7. Dispatch WhatsApp Flipkart-style order confirmation
+    // 7. Dispatch WhatsApp Flipkart-style order confirmation & real-time notification
     if (confirmedOrder) {
       whatsappService.notifyOrderConfirmed(confirmedOrder).catch((err) => {
         console.error('[WhatsApp] notifyOrderConfirmed error:', err.message);
       });
+      sendNotification({
+        userId: confirmedOrder.userId,
+        title: 'Payment Successful!',
+        message: `Payment of ₹${payment.amount / 100} received for order #${confirmedOrder._id.toString().slice(-6)}.`,
+        type: 'payment',
+        redirectUrl: `/order_details/${confirmedOrder._id}`,
+      }).catch((err) => console.error('[Notification] payment verify error:', err.message));
     }
 
     return res.status(200).json({
@@ -403,6 +411,13 @@ exports.handleWebhook = async (req, res) => {
               whatsappService.notifyOrderConfirmed(order).catch((err) => {
                 console.error('[WhatsApp] notifyOrderConfirmed error:', err.message);
               });
+              sendNotification({
+                userId: order.userId,
+                title: 'Payment Confirmed!',
+                message: `Payment of ₹${payment.amount / 100} confirmed for order #${order._id.toString().slice(-6)}.`,
+                type: 'payment',
+                redirectUrl: `/order_details/${order._id}`,
+              }).catch((err) => console.error('[Notification] webhook capture error:', err.message));
             }
           }
         }
@@ -461,6 +476,13 @@ exports.handleWebhook = async (req, res) => {
             );
 
             console.log(`💸 [Razorpay Webhook] Refund processed for Order #${payment.orderId}: ₹${refundEntity.amount / 100}`);
+            sendNotification({
+              userId: payment.userId,
+              title: 'Refund Processed',
+              message: `Refund of ₹${refundEntity.amount / 100} has been processed for your order.`,
+              type: 'payment',
+              redirectUrl: `/order_details/${payment.orderId}`,
+            }).catch((err) => console.error('[Notification] webhook refund error:', err.message));
           }
         }
         break;

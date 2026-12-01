@@ -1105,6 +1105,7 @@ import CartDialog from './CartDialog';
 import Logo from '../Image/logo.png';
 import Call from '../Image/icons8-call.gif';
 import { WishlistContext } from '../Components/WishlistContext';
+import NotificationBell from './NotificationBell';
 
 
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
@@ -1117,10 +1118,6 @@ function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const navigate = useNavigate();
   const { wishlistCount } = useContext(WishlistContext) || {};
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const notificationRef = useRef(null);
 
   // --- Search states ---
   const [searchTerm, setSearchTerm] = useState('');
@@ -1138,8 +1135,10 @@ function Navbar() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userId');
     setCart([]);
     setWishlist([]);
+    window.dispatchEvent(new Event('authChange'));
     navigate('/login');
   };
 
@@ -1173,33 +1172,13 @@ function Navbar() {
     }
   };
 
-  const fetchNotifications = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (!token || token === 'undefined') return;
-
-      const response = await axios.get(`${API_BASE}/notifications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const data = Array.isArray(response.data) ? response.data : [];
-      setNotifications(data);
-      setUnreadCount(data.filter(n => !n.isRead).length);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    }
-  };
-
   useEffect(() => {
     if (isLoggedIn()) {
       fetchCartData();
       fetchWishlistData();
-      fetchNotifications();
     } else {
       setCart([]);
       setWishlist([]);
-      setNotifications([]);
-      setUnreadCount(0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1396,12 +1375,6 @@ function Navbar() {
     }
   };
 
-  const closeNotificationIfClickedOutside = (e) => {
-    if (notificationRef.current && !notificationRef.current.contains(e.target)) {
-      setShowNotifications(false);
-    }
-  };
-
   const closeMobileMenuIfClickedOutside = (e) => {
     if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target) && isMenuOpen) {
       closeMobileMenu();
@@ -1411,41 +1384,13 @@ function Navbar() {
   useEffect(() => {
     document.addEventListener('mousedown', closeSearchIfClickedOutside);
     document.addEventListener('mousedown', closeMobileMenuIfClickedOutside);
-    document.addEventListener('mousedown', closeNotificationIfClickedOutside);
 
     return () => {
       document.removeEventListener('mousedown', closeSearchIfClickedOutside);
       document.removeEventListener('mousedown', closeMobileMenuIfClickedOutside);
-      document.removeEventListener('mousedown', closeNotificationIfClickedOutside);
       document.body.style.overflow = 'auto';
     };
   }, [isMenuOpen]);
-
-  const handleMarkAllAsRead = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      await axios.put(`${API_BASE}/notifications/read-all`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-      setUnreadCount(0);
-    } catch (error) {
-      console.error('Error marking all as read:', error);
-    }
-  };
-
-  const handleMarkAsRead = async (id) => {
-    try {
-      const token = localStorage.getItem('token');
-      await axios.put(`${API_BASE}/notifications/${id}/read`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (error) {
-      console.error('Error marking as read:', error);
-    }
-  };
 
   const goToProduct = (id) => {
     setSearchOpen(false);
@@ -1517,6 +1462,11 @@ function Navbar() {
         { label: "Secura", path: "/product?brand=Secura" },
         { label: "CP Plus", path: "/product?brand=CP Plus" },
       ]
+    },
+    {
+      label: "Offers",
+      path: "/offers",
+      type: "link"
     },
     {
       label: "Contact",
@@ -1697,82 +1647,7 @@ function Navbar() {
                           <span className="tp-header-action-badge">{wishlistCountToShow}</span>
                         </Link>
                       </div>
-                      <div className="tp-header-action-item" style={{ position: 'relative' }} ref={notificationRef}>
-                        <button
-                          type="button"
-                          className="tp-header-action-btn"
-                          onClick={() => setShowNotifications(!showNotifications)}
-                        >
-                          <i className="las la-bell"></i>
-                          {unreadCount > 0 && <span className="tp-header-action-badge" style={{ backgroundColor: '#EF4444' }}>{unreadCount}</span>}
-                        </button>
-
-                        {showNotifications && (
-                          <div
-                            className="notification-dropdown"
-                            style={{
-                              position: 'absolute',
-                              top: '120%',
-                              right: 0,
-                              width: '320px',
-                              background: '#fff',
-                              boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                              borderRadius: '8px',
-                              zIndex: 1001,
-                              overflow: 'hidden'
-                            }}
-                          >
-                            <div style={{ padding: '15px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <h6 style={{ margin: 0, fontWeight: 700 }}>Notifications</h6>
-                              {unreadCount > 0 && (
-                                <button
-                                  onClick={handleMarkAllAsRead}
-                                  style={{ background: 'none', border: 'none', color: '#2563EB', fontSize: '12px', cursor: 'pointer', padding: 0 }}
-                                >
-                                  Mark all as read
-                                </button>
-                              )}
-                            </div>
-                            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                              {notifications.length === 0 ? (
-                                <div style={{ padding: '30px 15px', textAlign: 'center', color: '#6B7280' }}>
-                                  <i className="las la-bell-slash" style={{ fontSize: '32px', marginBottom: '10px', display: 'block' }}></i>
-                                  No notifications yet
-                                </div>
-                              ) : (
-                                notifications.map((n) => (
-                                  <div
-                                    key={n._id}
-                                    onClick={() => {
-                                      if (!n.isRead) handleMarkAsRead(n._id);
-                                      if (n.link) navigate(n.link);
-                                      setShowNotifications(false);
-                                    }}
-                                    style={{
-                                      padding: '12px 15px',
-                                      borderBottom: '1px solid #f3f4f6',
-                                      backgroundColor: n.isRead ? 'transparent' : '#F3F4F6',
-                                      cursor: 'pointer',
-                                      transition: 'background-color 0.2s'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = n.isRead ? '#f9fafb' : '#e5e7eb'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = n.isRead ? 'transparent' : '#F3F4F6'}
-                                  >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                      <span style={{ fontWeight: 600, fontSize: '14px', color: '#111827' }}>{n.title}</span>
-                                      <span style={{ fontSize: '11px', color: '#9CA3AF' }}>{new Date(n.createdAt).toLocaleDateString()}</span>
-                                    </div>
-                                    <p style={{ margin: 0, fontSize: '13px', color: '#4B5563', lineHeight: '1.4' }}>{n.message}</p>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                            <div style={{ padding: '10px', textAlign: 'center', borderTop: '1px solid #eee' }}>
-                              <Link to="/notifications" onClick={() => setShowNotifications(false)} style={{ fontSize: '13px', color: '#2563EB', textDecoration: 'none' }}>View all notifications</Link>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <NotificationBell />
 
                       <div className="tp-header-action-item">
                         <button
@@ -1868,6 +1743,7 @@ function Navbar() {
                               <li><Link to="/product?brand=CP Plus">CP Plus</Link></li>
                             </ul>
                           </li>
+                          <li><Link to="/offers">Offers</Link></li>
                           <li><Link to="/contact">Contact</Link></li>
                         </ul>
                       </nav>
