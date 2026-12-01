@@ -41,20 +41,6 @@ const MyOffers = () => {
     fetchOffers();
   }, []);
 
-  const formatDateTime = (value) => {
-    if (!value) return '';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  };
-
   const getRemainingTime = (endDate) => {
     if (!endDate) return null;
     const endMs = new Date(endDate).getTime();
@@ -198,60 +184,62 @@ const MyOffers = () => {
                           )}
                         </div>
 
-                        {(offer.startDate || offer.endDate) && (
+                        {remaining && (
                           <div
                             style={{
-                              background: remaining?.expired ? '#FEF2F2' : '#EFF6FF',
-                              border: `1px solid ${remaining?.expired ? '#FECACA' : '#BFDBFE'}`,
-                              borderRadius: '10px',
-                              padding: '8px 12px',
-                              textAlign: 'right',
+                              background: remaining.expired
+                                ? 'linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%)'
+                                : 'linear-gradient(135deg, #F0F7FF 0%, #E0EEFF 100%)',
+                              border: `1px solid ${remaining.expired ? '#FECACA' : '#BFDBFE'}`,
+                              borderRadius: '12px',
+                              padding: '10px 14px',
                               marginLeft: 'auto',
                               flexShrink: 0,
+                              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)',
                             }}
                           >
                             <div
                               style={{
                                 fontSize: '11px',
                                 fontWeight: 700,
-                                color: remaining?.expired ? '#B91C1C' : '#1D4ED8',
+                                color: remaining.expired ? '#B91C1C' : '#1D4ED8',
                                 textTransform: 'uppercase',
-                                letterSpacing: '0.4px',
+                                letterSpacing: '0.6px',
                                 display: 'flex',
                                 alignItems: 'center',
-                                justifyContent: 'flex-end',
-                                gap: '4px',
+                                justifyContent: 'center',
+                                gap: '5px',
+                                marginBottom: '8px',
                               }}
                             >
-                              <i className="las la-clock" style={{ fontSize: '13px' }}></i>
-                              {remaining?.expired ? 'Offer Expired' : 'Valid Timing'}
+                              <i className="las la-clock" style={{ fontSize: '14px' }}></i>
+                              {remaining.expired ? 'Offer Expired' : 'Valid Timing'}
                             </div>
 
-                            {remaining && (
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'flex-end',
-                                  gap: '6px',
-                                  marginTop: '6px',
-                                }}
-                              >
-                                {remaining.units.map((unit) => (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '5px',
+                              }}
+                            >
+                              {remaining.units.map((unit, idx) => (
+                                <React.Fragment key={unit.label}>
                                   <div
-                                    key={unit.label}
                                     style={{
                                       background: '#FFFFFF',
                                       border: `1px solid ${remaining.expired ? '#FCA5A5' : '#93C5FD'}`,
-                                      borderRadius: '6px',
-                                      padding: '3px 7px',
-                                      minWidth: '40px',
+                                      borderRadius: '8px',
+                                      padding: '5px 8px',
+                                      minWidth: '44px',
                                       textAlign: 'center',
+                                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
                                     }}
                                   >
                                     <div
                                       style={{
-                                        fontSize: '14px',
+                                        fontSize: '15px',
                                         fontWeight: 800,
                                         lineHeight: 1.15,
                                         color: remaining.expired ? '#991B1B' : '#1E3A8A',
@@ -266,26 +254,27 @@ const MyOffers = () => {
                                         fontWeight: 700,
                                         color: '#64748B',
                                         textTransform: 'uppercase',
+                                        letterSpacing: '0.4px',
+                                        marginTop: '2px',
                                       }}
                                     >
                                       {unit.label}
                                     </div>
                                   </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div style={{ fontSize: '11px', color: '#475569', marginTop: '6px' }}>
-                              {offer.startDate && (
-                                <div>
-                                  <strong>From:</strong> {formatDateTime(offer.startDate)}
-                                </div>
-                              )}
-                              {offer.endDate && (
-                                <div>
-                                  <strong>Until:</strong> {formatDateTime(offer.endDate)}
-                                </div>
-                              )}
+                                  {idx < remaining.units.length - 1 && (
+                                    <span
+                                      style={{
+                                        fontWeight: 800,
+                                        fontSize: '14px',
+                                        color: remaining.expired ? '#DC2626' : '#3B82F6',
+                                        lineHeight: 1,
+                                      }}
+                                    >
+                                      :
+                                    </span>
+                                  )}
+                                </React.Fragment>
+                              ))}
                             </div>
                           </div>
                         )}
