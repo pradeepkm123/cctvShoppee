@@ -339,26 +339,6 @@ const Notifications = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              openNotification(item);
-                            }}
-                            title="View message"
-                            aria-label="View message"
-                            style={{
-                              border: 'none',
-                              background: 'transparent',
-                              color: '#2563EB',
-                              cursor: 'pointer',
-                              fontSize: '18px',
-                              lineHeight: 1,
-                              padding: 0,
-                            }}
-                          >
-                            <i className="las la-eye"></i>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
                               setDeleteTarget(item);
                             }}
                             title="Delete notification"
