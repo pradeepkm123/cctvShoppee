@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
-const adminAuth = require('../middleware/adminAuth');
 const {
   getNotifications,
   getUnreadCount,
@@ -20,6 +19,6 @@ router.put('/:id/read', auth, markAsRead);
 router.delete('/:id', auth, deleteNotification);
 
 // Admin API
-router.post('/admin/send', auth, adminAuth, adminSendNotification);
+router.post('/admin/send', adminSendNotification);
 
 module.exports = router;

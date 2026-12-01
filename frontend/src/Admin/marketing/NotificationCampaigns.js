@@ -18,7 +18,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AdminApiAuthBanner, { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
+import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const NotificationCampaigns = () => {
   const [customers, setCustomers] = useState([]);
@@ -26,7 +26,6 @@ const NotificationCampaigns = () => {
   const [sendToAll, setSendToAll] = useState(true);
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   const [form, setForm] = useState({
@@ -38,16 +37,13 @@ const NotificationCampaigns = () => {
 
   const loadCustomers = useCallback(async () => {
     try {
-      setAuthError('');
       const res = await axios.get(`${API_URL}/api/admin/marketing/customers`, {
         params: { search },
         headers: getAdminAuthHeaders(),
       });
       setCustomers(res.data?.customers || []);
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      }
+      console.error('Error loading customers:', error);
     }
   }, [search]);
 
@@ -86,14 +82,10 @@ const NotificationCampaigns = () => {
       setForm({ title: '', message: '', type: 'offer', redirectUrl: '/offers' });
       setSelectedUserIds([]);
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      } else {
-        setFeedback({
-          type: 'error',
-          text: error.response?.data?.message || 'Failed to send notification campaign',
-        });
-      }
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to send notification campaign',
+      });
     } finally {
       setLoading(false);
     }
@@ -104,8 +96,6 @@ const NotificationCampaigns = () => {
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
         Notification Campaigns (Real-Time Socket.IO)
       </Typography>
-
-      <AdminApiAuthBanner authError={authError} onAuthenticated={loadCustomers} />
 
       {feedback.text && (
         <Alert severity={feedback.type || 'info'} sx={{ mb: 2 }}>

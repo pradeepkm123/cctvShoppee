@@ -19,7 +19,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AdminApiAuthBanner, { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
+import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const INITIAL_FORM = {
   code: '',
@@ -37,26 +37,20 @@ const INITIAL_FORM = {
 const ManageCoupons = () => {
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
 
   const loadCoupons = useCallback(async () => {
     try {
-      setAuthError('');
       const response = await axios.get(`${API_URL}/api/admin/coupons`, {
         headers: getAdminAuthHeaders(),
       });
       setCoupons(response.data.coupons || []);
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      } else {
-        setFeedback({
-          type: 'error',
-          text: error.response?.data?.message || 'Failed to load coupons',
-        });
-      }
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to load coupons',
+      });
     }
   }, []);
 
@@ -85,14 +79,10 @@ const ManageCoupons = () => {
       setForm(INITIAL_FORM);
       await loadCoupons();
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      } else {
-        setFeedback({
-          type: 'error',
-          text: error.response?.data?.message || 'Coupon creation failed',
-        });
-      }
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Coupon creation failed',
+      });
     } finally {
       setLoading(false);
     }
@@ -119,8 +109,6 @@ const ManageCoupons = () => {
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
         Coupon Management
       </Typography>
-
-      <AdminApiAuthBanner authError={authError} onAuthenticated={loadCoupons} />
 
       {feedback.text && (
         <Alert severity={feedback.type || 'info'} sx={{ mb: 2 }}>

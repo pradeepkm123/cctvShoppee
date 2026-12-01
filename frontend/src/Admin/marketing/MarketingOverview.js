@@ -16,27 +16,21 @@ import {
   NotificationsActive,
   Assessment,
 } from '@mui/icons-material';
-import AdminApiAuthBanner, { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
+import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const MarketingOverview = ({ onNavigate }) => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [authError, setAuthError] = useState('');
 
   const loadSummary = useCallback(async () => {
     try {
       setLoading(true);
-      setAuthError('');
       const res = await axios.get(`${API_URL}/api/admin/marketing/summary`, {
         headers: getAdminAuthHeaders(),
       });
       setStats(res.data?.stats || {});
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      } else {
-        console.error('Marketing overview load error:', error);
-      }
+      console.error('Marketing overview load error:', error);
     } finally {
       setLoading(false);
     }
@@ -106,8 +100,6 @@ const MarketingOverview = ({ onNavigate }) => {
           </Button>
         )}
       </Box>
-
-      <AdminApiAuthBanner authError={authError} onAuthenticated={loadSummary} />
 
       {loading ? (
         <Box sx={{ textAlign: 'center', py: 6 }}>

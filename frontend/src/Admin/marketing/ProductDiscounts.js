@@ -23,7 +23,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AdminApiAuthBanner, { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
+import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const INITIAL_FORM = {
   name: '',
@@ -41,13 +41,11 @@ const ProductDiscounts = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [form, setForm] = useState(INITIAL_FORM);
 
   const loadData = useCallback(async () => {
     try {
-      setAuthError('');
       const [discountRes, prodRes, catRes] = await Promise.all([
         axios.get(`${API_URL}/api/admin/discounts`, { headers: getAdminAuthHeaders() }),
         axios.get(`${API_URL}/api/products`),
@@ -57,14 +55,10 @@ const ProductDiscounts = () => {
       setProducts(prodRes.data?.products || prodRes.data || []);
       setCategories(catRes.data?.categories || catRes.data || []);
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      } else {
-        setFeedback({
-          type: 'error',
-          text: error.response?.data?.message || 'Failed to load discounts',
-        });
-      }
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to load discounts',
+      });
     }
   }, []);
 
@@ -115,8 +109,6 @@ const ProductDiscounts = () => {
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
         Product Discounts
       </Typography>
-
-      <AdminApiAuthBanner authError={authError} onAuthenticated={loadData} />
 
       {feedback.text && (
         <Alert severity={feedback.type || 'info'} sx={{ mb: 2 }}>

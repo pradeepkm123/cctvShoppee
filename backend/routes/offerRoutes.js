@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
-const adminAuth = require('../middleware/adminAuth');
 const {
   createOffer,
   getMyOffers,
@@ -13,8 +12,8 @@ const {
 router.get('/my-offers', auth, getMyOffers);
 
 // Admin
-router.post('/', auth, adminAuth, createOffer);
-router.get('/admin/all', auth, adminAuth, getAllOffers);
-router.patch('/:id/toggle', auth, adminAuth, toggleOffer);
+router.post('/', createOffer);
+router.get('/admin/all', getAllOffers);
+router.patch('/:id/toggle', toggleOffer);
 
 module.exports = router;

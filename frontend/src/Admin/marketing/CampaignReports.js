@@ -16,25 +16,21 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import AdminApiAuthBanner, { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
+import { API_URL, getAdminAuthHeaders } from './AdminApiAuthBanner';
 
 const CampaignReports = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [authError, setAuthError] = useState('');
 
   const loadReports = useCallback(async () => {
     try {
       setLoading(true);
-      setAuthError('');
       const res = await axios.get(`${API_URL}/api/admin/marketing/summary`, {
         headers: getAdminAuthHeaders(),
       });
       setData(res.data);
     } catch (error) {
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setAuthError(error.response?.data?.message || 'Admin authorization required');
-      }
+      console.error('Campaign report load error:', error);
     } finally {
       setLoading(false);
     }
@@ -51,8 +47,6 @@ const CampaignReports = () => {
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2 }}>
         Campaign &amp; Promotion Reports
       </Typography>
-
-      <AdminApiAuthBanner authError={authError} onAuthenticated={loadReports} />
 
       {loading ? (
         <Box sx={{ textAlign: 'center', py: 6 }}>
