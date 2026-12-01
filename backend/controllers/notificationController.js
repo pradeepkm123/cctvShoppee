@@ -10,23 +10,30 @@ exports.getNotifications = async (req, res) => {
     const userId = getUserId(req);
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
-    const userFilter = { $or: [{ userId }, { recipient: userId }] };
+    const unreadOnly = req.query.unreadOnly === 'true';
 
-    const [notifications, unreadCount, total] = await Promise.all([
-      Notification.find(userFilter)
+    const userFilter = { $or: [{ userId }, { recipient: userId }] };
+    const listFilter = unreadOnly ? { ...userFilter, isRead: false } : userFilter;
+
+    const [notifications, unreadCount, allCount, total] = await Promise.all([
+      Notification.find(listFilter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       Notification.countDocuments({ ...userFilter, isRead: false }),
       Notification.countDocuments(userFilter),
+      Notification.countDocuments(listFilter),
     ]);
 
     return res.status(200).json({
       success: true,
       notifications,
       unreadCount,
+      allCount,
       page,
+      limit,
       total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       hasMore: page * limit < total,
     });
   } catch (error) {
