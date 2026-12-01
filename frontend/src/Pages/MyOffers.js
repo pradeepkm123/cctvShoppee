@@ -10,6 +10,14 @@ const MyOffers = () => {
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState('');
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const fetchOffers = async () => {
@@ -45,6 +53,27 @@ const MyOffers = () => {
       minute: '2-digit',
       hour12: true,
     });
+  };
+
+  const getRemainingTime = (endDate) => {
+    if (!endDate) return null;
+    const endMs = new Date(endDate).getTime();
+    if (Number.isNaN(endMs)) return null;
+    const diff = Math.max(0, endMs - nowMs);
+    const totalSeconds = Math.floor(diff / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return {
+      expired: diff <= 0,
+      units: [
+        { label: 'Day', value: String(days).padStart(2, '0') },
+        { label: 'Hr', value: String(hours).padStart(2, '0') },
+        { label: 'Min', value: String(minutes).padStart(2, '0') },
+        { label: 'Sec', value: String(seconds).padStart(2, '0') },
+      ],
+    };
   };
 
   const copyCode = async (code) => {
@@ -132,6 +161,7 @@ const MyOffers = () => {
                 if (!offer) return null;
 
                 const isCopied = copiedCode === offer.code;
+                const remaining = getRemainingTime(offer.endDate);
 
                 return (
                   <div
@@ -171,10 +201,10 @@ const MyOffers = () => {
                         {(offer.startDate || offer.endDate) && (
                           <div
                             style={{
-                              background: '#EFF6FF',
-                              border: '1px solid #BFDBFE',
-                              borderRadius: '8px',
-                              padding: '6px 12px',
+                              background: remaining?.expired ? '#FEF2F2' : '#EFF6FF',
+                              border: `1px solid ${remaining?.expired ? '#FECACA' : '#BFDBFE'}`,
+                              borderRadius: '10px',
+                              padding: '8px 12px',
                               textAlign: 'right',
                               marginLeft: 'auto',
                               flexShrink: 0,
@@ -184,7 +214,7 @@ const MyOffers = () => {
                               style={{
                                 fontSize: '11px',
                                 fontWeight: 700,
-                                color: '#1D4ED8',
+                                color: remaining?.expired ? '#B91C1C' : '#1D4ED8',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.4px',
                                 display: 'flex',
@@ -194,18 +224,69 @@ const MyOffers = () => {
                               }}
                             >
                               <i className="las la-clock" style={{ fontSize: '13px' }}></i>
-                              Valid Timing
+                              {remaining?.expired ? 'Offer Expired' : 'Valid Timing'}
                             </div>
-                            {offer.startDate && (
-                              <div style={{ fontSize: '12px', color: '#1E3A8A', marginTop: '2px' }}>
-                                <strong>From:</strong> {formatDateTime(offer.startDate)}
+
+                            {remaining && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'flex-end',
+                                  gap: '6px',
+                                  marginTop: '6px',
+                                }}
+                              >
+                                {remaining.units.map((unit) => (
+                                  <div
+                                    key={unit.label}
+                                    style={{
+                                      background: '#FFFFFF',
+                                      border: `1px solid ${remaining.expired ? '#FCA5A5' : '#93C5FD'}`,
+                                      borderRadius: '6px',
+                                      padding: '3px 7px',
+                                      minWidth: '40px',
+                                      textAlign: 'center',
+                                    }}
+                                  >
+                                    <div
+                                      style={{
+                                        fontSize: '14px',
+                                        fontWeight: 800,
+                                        lineHeight: 1.15,
+                                        color: remaining.expired ? '#991B1B' : '#1E3A8A',
+                                        fontVariantNumeric: 'tabular-nums',
+                                      }}
+                                    >
+                                      {unit.value}
+                                    </div>
+                                    <div
+                                      style={{
+                                        fontSize: '9px',
+                                        fontWeight: 700,
+                                        color: '#64748B',
+                                        textTransform: 'uppercase',
+                                      }}
+                                    >
+                                      {unit.label}
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             )}
-                            {offer.endDate && (
-                              <div style={{ fontSize: '12px', color: '#1E3A8A', marginTop: '1px' }}>
-                                <strong>Until:</strong> {formatDateTime(offer.endDate)}
-                              </div>
-                            )}
+
+                            <div style={{ fontSize: '11px', color: '#475569', marginTop: '6px' }}>
+                              {offer.startDate && (
+                                <div>
+                                  <strong>From:</strong> {formatDateTime(offer.startDate)}
+                                </div>
+                              )}
+                              {offer.endDate && (
+                                <div>
+                                  <strong>Until:</strong> {formatDateTime(offer.endDate)}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
