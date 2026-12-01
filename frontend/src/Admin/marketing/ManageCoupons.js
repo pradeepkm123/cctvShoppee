@@ -158,6 +158,8 @@ const ManageCoupons = () => {
     try {
       const payload = {
         ...form,
+        startDate: form.startDate ? new Date(form.startDate).toISOString() : form.startDate,
+        endDate: form.endDate ? new Date(form.endDate).toISOString() : form.endDate,
         targetUsers: form.customerTargetType === 'specific_users' ? selectedUserIds : [],
       };
 

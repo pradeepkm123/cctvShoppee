@@ -116,6 +116,8 @@ const CustomerOffers = () => {
     try {
       const payload = {
         ...form,
+        startDate: form.startDate ? new Date(form.startDate).toISOString() : form.startDate,
+        endDate: form.endDate ? new Date(form.endDate).toISOString() : form.endDate,
         targetUsers: form.targetType === 'specific_users' ? selectedUserIds : [],
         maximumDiscount: form.maximumDiscount === '' ? null : Number(form.maximumDiscount),
         usageLimit: form.usageLimit === '' ? null : Number(form.usageLimit),

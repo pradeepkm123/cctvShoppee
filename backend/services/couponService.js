@@ -35,7 +35,12 @@ async function validateAndCalculateCoupon({ code, userId, orderSubtotal }) {
 
   const now = new Date();
   if (promo.startDate && now < new Date(promo.startDate)) {
-    throw new Error(`Coupon "${normalizedCode}" is not active yet`);
+    const startFormatted = new Date(promo.startDate).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    throw new Error(`Coupon "${normalizedCode}" is not active yet (starts ${startFormatted} IST)`);
   }
   if (promo.endDate && now > new Date(promo.endDate)) {
     throw new Error(`Coupon "${normalizedCode}" has expired`);
