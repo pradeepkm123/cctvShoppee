@@ -33,6 +33,20 @@ const MyOffers = () => {
     fetchOffers();
   }, []);
 
+  const formatDateTime = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
   const copyCode = async (code) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -134,14 +148,68 @@ const MyOffers = () => {
                     }}
                   >
                     <div>
-                      <h4 style={{ fontSize: '18px', fontWeight: 700, color: '#111827', marginBottom: '6px' }}>
-                        {offer.title}
-                      </h4>
-                      {offer.description && (
-                        <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '12px' }}>
-                          {offer.description}
-                        </p>
-                      )}
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          gap: '12px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <div style={{ flex: '1 1 auto', minWidth: '180px' }}>
+                          <h4 style={{ fontSize: '18px', fontWeight: 700, color: '#111827', marginBottom: '6px' }}>
+                            {offer.title}
+                          </h4>
+                          {offer.description && (
+                            <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '12px' }}>
+                              {offer.description}
+                            </p>
+                          )}
+                        </div>
+
+                        {(offer.startDate || offer.endDate) && (
+                          <div
+                            style={{
+                              background: '#EFF6FF',
+                              border: '1px solid #BFDBFE',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              textAlign: 'right',
+                              marginLeft: 'auto',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <div
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: '#1D4ED8',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'flex-end',
+                                gap: '4px',
+                              }}
+                            >
+                              <i className="las la-clock" style={{ fontSize: '13px' }}></i>
+                              Valid Timing
+                            </div>
+                            {offer.startDate && (
+                              <div style={{ fontSize: '12px', color: '#1E3A8A', marginTop: '2px' }}>
+                                <strong>From:</strong> {formatDateTime(offer.startDate)}
+                              </div>
+                            )}
+                            {offer.endDate && (
+                              <div style={{ fontSize: '12px', color: '#1E3A8A', marginTop: '1px' }}>
+                                <strong>Until:</strong> {formatDateTime(offer.endDate)}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       <h2 style={{ color: '#2874F0', fontWeight: 800, margin: '8px 0' }}>
                         {offer.discountType === 'percentage'
                           ? `${offer.discountValue}% OFF`
@@ -166,7 +234,6 @@ const MyOffers = () => {
                           background: '#F3F4F6',
                           padding: '8px 12px',
                           borderRadius: '8px',
-                          marginBottom: '10px',
                         }}
                       >
                         <strong style={{ letterSpacing: '1px', color: '#111827' }}>{offer.code}</strong>
@@ -178,9 +245,6 @@ const MyOffers = () => {
                           {isCopied ? 'Copied!' : 'Copy Code'}
                         </button>
                       </div>
-                      <small style={{ color: '#6B7280' }}>
-                        Valid until: {new Date(offer.endDate).toLocaleDateString()}
-                      </small>
                     </div>
                   </div>
                 );
