@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   Chip,
-  Grid,
   MenuItem,
   Paper,
   Table,
@@ -67,9 +66,22 @@ const ManageCoupons = () => {
 
   const createCoupon = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setFeedback({ type: '', text: '' });
 
+    const numericVal = Number(form.discountValue);
+    if (!Number.isFinite(numericVal) || numericVal <= 0) {
+      setFeedback({ type: 'error', text: 'Discount value must be greater than 0.' });
+      return;
+    }
+    if (form.discountType === 'percentage' && numericVal > 100) {
+      setFeedback({
+        type: 'error',
+        text: `Percentage discount must be between 1 and 100. Switch Discount Type to "Flat Amount (₹)" for ₹${numericVal} off.`,
+      });
+      return;
+    }
+
+    setLoading(true);
     try {
       await axios.post(`${API_URL}/api/admin/coupons`, form, {
         headers: getAdminAuthHeaders(),
@@ -118,139 +130,132 @@ const ManageCoupons = () => {
 
       <Card sx={{ mb: 4, borderRadius: 3 }}>
         <CardContent>
-          <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
+          <Typography variant="h6" fontWeight={600} sx={{ mb: 2.5 }}>
             Create New Coupon
           </Typography>
           <Box component="form" onSubmit={createCoupon}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="code"
-                  label="Coupon Code"
-                  placeholder="e.g. WELCOME100"
-                  value={form.code}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="description"
-                  label="Description"
-                  value={form.description}
-                  onChange={handleChange}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  name="discountType"
-                  label="Discount Type"
-                  value={form.discountType}
-                  onChange={handleChange}
-                >
-                  <MenuItem value="percentage">Percentage (%)</MenuItem>
-                  <MenuItem value="flat">Flat Amount (₹)</MenuItem>
-                </TextField>
-              </Grid>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+                gap: 2,
+                mb: 2,
+              }}
+            >
+              <TextField
+                fullWidth
+                size="small"
+                name="code"
+                label="Coupon Code"
+                placeholder="e.g. WELCOME100"
+                value={form.code}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="description"
+                label="Description"
+                value={form.description}
+                onChange={handleChange}
+              />
+              <TextField
+                select
+                fullWidth
+                size="small"
+                name="discountType"
+                label="Discount Type"
+                value={form.discountType}
+                onChange={handleChange}
+              >
+                <MenuItem value="percentage">Percentage (%)</MenuItem>
+                <MenuItem value="flat">Flat Amount (₹)</MenuItem>
+              </TextField>
 
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="discountValue"
-                  type="number"
-                  label="Discount Value"
-                  value={form.discountValue}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="minimumOrderAmount"
-                  type="number"
-                  label="Min Order Amount (₹)"
-                  value={form.minimumOrderAmount}
-                  onChange={handleChange}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="maximumDiscount"
-                  type="number"
-                  label="Max Discount (₹)"
-                  value={form.maximumDiscount}
-                  onChange={handleChange}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="usageLimit"
-                  type="number"
-                  label="Total Usage Limit"
-                  value={form.usageLimit}
-                  onChange={handleChange}
-                />
-              </Grid>
+              <TextField
+                fullWidth
+                size="small"
+                name="discountValue"
+                type="number"
+                label={form.discountType === 'percentage' ? 'Discount Percentage (%)' : 'Discount Amount (₹)'}
+                placeholder={form.discountType === 'percentage' ? '1 to 100' : 'e.g. 500'}
+                inputProps={{
+                  min: 1,
+                  max: form.discountType === 'percentage' ? 100 : undefined,
+                }}
+                value={form.discountValue}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="minimumOrderAmount"
+                type="number"
+                label="Min Order Amount (₹)"
+                value={form.minimumOrderAmount}
+                onChange={handleChange}
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="maximumDiscount"
+                type="number"
+                label="Max Discount (₹)"
+                value={form.maximumDiscount}
+                onChange={handleChange}
+              />
 
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="perUserLimit"
-                  type="number"
-                  label="Per Customer Limit"
-                  inputProps={{ min: 1 }}
-                  value={form.perUserLimit}
-                  onChange={handleChange}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="datetime-local"
-                  name="startDate"
-                  label="Start Date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.startDate}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="datetime-local"
-                  name="endDate"
-                  label="End Date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.endDate}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
+              <TextField
+                fullWidth
+                size="small"
+                name="usageLimit"
+                type="number"
+                label="Total Usage Limit"
+                value={form.usageLimit}
+                onChange={handleChange}
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="perUserLimit"
+                type="number"
+                label="Per Customer Limit"
+                inputProps={{ min: 1 }}
+                value={form.perUserLimit}
+                onChange={handleChange}
+              />
+              <TextField
+                fullWidth
+                size="small"
+                type="datetime-local"
+                name="startDate"
+                label="Start Date"
+                InputLabelProps={{ shrink: true }}
+                value={form.startDate}
+                onChange={handleChange}
+                required
+              />
 
-              <Grid item xs={12}>
-                <Button type="submit" variant="contained" disabled={loading}>
-                  {loading ? 'Creating...' : 'Create Coupon'}
-                </Button>
-              </Grid>
-            </Grid>
+              <TextField
+                fullWidth
+                size="small"
+                type="datetime-local"
+                name="endDate"
+                label="End Date"
+                InputLabelProps={{ shrink: true }}
+                value={form.endDate}
+                onChange={handleChange}
+                required
+              />
+            </Box>
+
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="contained" disabled={loading}>
+                {loading ? 'Creating...' : 'Create Coupon'}
+              </Button>
+            </Box>
           </Box>
         </CardContent>
       </Card>

@@ -6,7 +6,6 @@ import {
   CardContent,
   Chip,
   CircularProgress,
-  Grid,
   Paper,
   Table,
   TableBody,
@@ -54,53 +53,54 @@ const CampaignReports = () => {
         </Box>
       ) : (
         <>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid item xs={12} sm={4}>
-              <Card sx={{ borderRadius: 3 }}>
-                <CardContent>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Personalized Offer Assignments
-                  </Typography>
-                  <Typography variant="h4" fontWeight={700}>
-                    {stats.totalAssignments ?? 0}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {stats.usedOffers ?? 0} redeemed
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <Card sx={{ borderRadius: 3 }}>
-                <CardContent>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Total Notifications Delivered
-                  </Typography>
-                  <Typography variant="h4" fontWeight={700}>
-                    {stats.totalNotifications ?? 0}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {stats.unreadNotifications ?? 0} currently unread
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <Card sx={{ borderRadius: 3 }}>
-                <CardContent>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Notification Read Rate
-                  </Typography>
-                  <Typography variant="h4" fontWeight={700} color="primary">
-                    {stats.readRate ?? 0}%
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Engagement across all users
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 2.5,
+              mb: 3,
+            }}
+          >
+            <Card sx={{ borderRadius: 3 }}>
+              <CardContent>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Personalized Offer Assignments
+                </Typography>
+                <Typography variant="h4" fontWeight={700}>
+                  {stats.totalAssignments ?? 0}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {stats.usedOffers ?? 0} redeemed
+                </Typography>
+              </CardContent>
+            </Card>
+            <Card sx={{ borderRadius: 3 }}>
+              <CardContent>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Total Notifications Delivered
+                </Typography>
+                <Typography variant="h4" fontWeight={700}>
+                  {stats.totalNotifications ?? 0}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {stats.unreadNotifications ?? 0} currently unread
+                </Typography>
+              </CardContent>
+            </Card>
+            <Card sx={{ borderRadius: 3 }}>
+              <CardContent>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Notification Read Rate
+                </Typography>
+                <Typography variant="h4" fontWeight={700} color="primary">
+                  {stats.readRate ?? 0}%
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Engagement across all users
+                </Typography>
+              </CardContent>
+            </Card>
+          </Box>
 
           <Typography variant="h6" fontWeight={600} sx={{ mb: 1.5 }}>
             Recent Personalized Offers

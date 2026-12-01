@@ -8,7 +8,6 @@ import {
   CardContent,
   Checkbox,
   Chip,
-  Grid,
   List,
   ListItem,
   ListItemText,
@@ -88,9 +87,22 @@ const CustomerOffers = () => {
 
   const handleCreateOffer = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setFeedback({ type: '', text: '' });
 
+    const numericVal = Number(form.discountValue);
+    if (!Number.isFinite(numericVal) || numericVal <= 0) {
+      setFeedback({ type: 'error', text: 'Discount value must be greater than 0.' });
+      return;
+    }
+    if (form.discountType === 'percentage' && numericVal > 100) {
+      setFeedback({
+        type: 'error',
+        text: `Percentage discount must be between 1 and 100. Switch Discount Type to "Flat Amount (₹)" for ₹${numericVal} off.`,
+      });
+      return;
+    }
+
+    setLoading(true);
     try {
       const payload = {
         ...form,
@@ -147,196 +159,202 @@ const CustomerOffers = () => {
 
       <Card sx={{ mb: 4, borderRadius: 3 }}>
         <CardContent>
-          <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
+          <Typography variant="h6" fontWeight={600} sx={{ mb: 2.5 }}>
             Create &amp; Send Personalized Offer
           </Typography>
           <Box component="form" onSubmit={handleCreateOffer}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="title"
-                  label="Offer Title"
-                  placeholder="e.g. Exclusive CCTV Upgrade"
-                  value={form.title}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="code"
-                  label="Offer Code"
-                  placeholder="e.g. CCTV15"
-                  value={form.code}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="description"
-                  label="Description"
-                  value={form.description}
-                  onChange={handleChange}
-                />
-              </Grid>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+                gap: 2,
+                mb: 2,
+              }}
+            >
+              <TextField
+                fullWidth
+                size="small"
+                name="title"
+                label="Offer Title"
+                placeholder="e.g. Exclusive CCTV Upgrade"
+                value={form.title}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="code"
+                label="Offer Code"
+                placeholder="e.g. CCTV15"
+                value={form.code}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                name="description"
+                label="Description"
+                value={form.description}
+                onChange={handleChange}
+              />
 
-              <Grid item xs={12} sm={6} md={3}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                name="discountType"
+                label="Discount Type"
+                value={form.discountType}
+                onChange={handleChange}
+              >
+                <MenuItem value="percentage">Percentage (%)</MenuItem>
+                <MenuItem value="flat">Flat Amount (₹)</MenuItem>
+              </TextField>
+              <TextField
+                fullWidth
+                size="small"
+                type="number"
+                name="discountValue"
+                label={form.discountType === 'percentage' ? 'Discount Percentage (%)' : 'Discount Amount (₹)'}
+                placeholder={form.discountType === 'percentage' ? '1 to 100' : 'e.g. 500'}
+                inputProps={{
+                  min: 1,
+                  max: form.discountType === 'percentage' ? 100 : undefined,
+                }}
+                value={form.discountValue}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                type="number"
+                name="minimumOrderAmount"
+                label="Min Order Amount (₹)"
+                value={form.minimumOrderAmount}
+                onChange={handleChange}
+              />
+
+              <TextField
+                select
+                fullWidth
+                size="small"
+                name="targetType"
+                label="Customer Targeting"
+                value={form.targetType}
+                onChange={handleChange}
+              >
+                <MenuItem value="specific_users">Selected Customers</MenuItem>
+                <MenuItem value="category">Wishlist / Cart Category Interest</MenuItem>
+                <MenuItem value="all">All Registered Customers</MenuItem>
+              </TextField>
+              <TextField
+                fullWidth
+                size="small"
+                type="datetime-local"
+                name="startDate"
+                label="Start Date"
+                InputLabelProps={{ shrink: true }}
+                value={form.startDate}
+                onChange={handleChange}
+                required
+              />
+              <TextField
+                fullWidth
+                size="small"
+                type="datetime-local"
+                name="endDate"
+                label="End Date"
+                InputLabelProps={{ shrink: true }}
+                value={form.endDate}
+                onChange={handleChange}
+                required
+              />
+            </Box>
+
+            {form.targetType === 'category' && (
+              <Box sx={{ mb: 2 }}>
                 <TextField
                   select
                   fullWidth
                   size="small"
-                  name="discountType"
-                  label="Discount Type"
-                  value={form.discountType}
-                  onChange={handleChange}
-                >
-                  <MenuItem value="percentage">Percentage (%)</MenuItem>
-                  <MenuItem value="flat">Flat Amount (₹)</MenuItem>
-                </TextField>
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="number"
-                  name="discountValue"
-                  label="Discount Value"
-                  value={form.discountValue}
+                  name="category"
+                  label="Target Category"
+                  value={form.category}
                   onChange={handleChange}
                   required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="number"
-                  name="minimumOrderAmount"
-                  label="Min Order Amount (₹)"
-                  value={form.minimumOrderAmount}
-                  onChange={handleChange}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  name="targetType"
-                  label="Customer Targeting"
-                  value={form.targetType}
-                  onChange={handleChange}
                 >
-                  <MenuItem value="specific_users">Selected Customers</MenuItem>
-                  <MenuItem value="category">Wishlist / Cart Category Interest</MenuItem>
-                  <MenuItem value="all">All Registered Customers</MenuItem>
+                  {categories.map((cat) => (
+                    <MenuItem key={cat._id} value={cat.name}>
+                      {cat.name}
+                    </MenuItem>
+                  ))}
                 </TextField>
-              </Grid>
+              </Box>
+            )}
 
-              {form.targetType === 'category' && (
-                <Grid item xs={12}>
+            {form.targetType === 'specific_users' && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    mb: 1,
+                    flexWrap: 'wrap',
+                    gap: 1,
+                  }}
+                >
+                  <Typography variant="subtitle2" fontWeight={600}>
+                    Select Customers ({selectedUserIds.length} selected)
+                  </Typography>
                   <TextField
-                    select
-                    fullWidth
                     size="small"
-                    name="category"
-                    label="Target Category"
-                    value={form.category}
-                    onChange={handleChange}
-                    required
-                  >
-                    {categories.map((cat) => (
-                      <MenuItem key={cat._id} value={cat.name}>
-                        {cat.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              )}
-
-              {form.targetType === 'specific_users' && (
-                <Grid item xs={12}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, flexWrap: 'wrap', gap: 1 }}>
-                      <Typography variant="subtitle2">
-                        Select Customers ({selectedUserIds.length} selected)
-                      </Typography>
-                      <TextField
-                        size="small"
-                        placeholder="Search by name, email, or phone..."
-                        value={customerSearch}
-                        onChange={(e) => setCustomerSearch(e.target.value)}
-                        sx={{ minWidth: 260 }}
+                    placeholder="Search by name, email, or phone..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    sx={{ minWidth: 260 }}
+                  />
+                </Box>
+                <List dense sx={{ maxHeight: 200, overflowY: 'auto' }}>
+                  {customers.map((cust) => (
+                    <ListItem
+                      key={cust._id}
+                      button
+                      onClick={() => toggleCustomerSelection(cust._id)}
+                    >
+                      <Checkbox
+                        edge="start"
+                        checked={selectedUserIds.includes(cust._id)}
+                        tabIndex={-1}
+                        disableRipple
                       />
-                    </Box>
-                    <List dense sx={{ maxHeight: 200, overflowY: 'auto' }}>
-                      {customers.map((cust) => (
-                        <ListItem
-                          key={cust._id}
-                          button
-                          onClick={() => toggleCustomerSelection(cust._id)}
-                        >
-                          <Checkbox
-                            edge="start"
-                            checked={selectedUserIds.includes(cust._id)}
-                            tabIndex={-1}
-                            disableRipple
-                          />
-                          <ListItemText
-                            primary={cust.name}
-                            secondary={`${cust.email} • ${cust.mobileNo}`}
-                          />
-                        </ListItem>
-                      ))}
-                      {customers.length === 0 && (
-                        <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>
-                          No matching customers found.
-                        </Typography>
-                      )}
-                    </List>
-                  </Paper>
-                </Grid>
-              )}
+                      <ListItemText
+                        primary={cust.name}
+                        secondary={`${cust.email} • ${cust.mobileNo}`}
+                      />
+                    </ListItem>
+                  ))}
+                  {customers.length === 0 && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ p: 2, textAlign: 'center' }}
+                    >
+                      No matching customers found.
+                    </Typography>
+                  )}
+                </List>
+              </Paper>
+            )}
 
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="datetime-local"
-                  name="startDate"
-                  label="Start Date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.startDate}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="datetime-local"
-                  name="endDate"
-                  label="End Date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.endDate}
-                  onChange={handleChange}
-                  required
-                />
-              </Grid>
-              <Grid item xs={12} md={4} sx={{ display: 'flex', alignItems: 'center' }}>
-                <Button type="submit" variant="contained" disabled={loading} fullWidth>
-                  {loading ? 'Assigning & Sending...' : 'Create Offer & Notify Customers'}
-                </Button>
-              </Grid>
-            </Grid>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="contained" disabled={loading}>
+                {loading ? 'Assigning & Sending...' : 'Create Offer & Notify Customers'}
+              </Button>
+            </Box>
           </Box>
         </CardContent>
       </Card>

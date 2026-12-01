@@ -77,12 +77,14 @@ exports.createOffer = async (req, res) => {
     }
 
     const numericDiscount = Number(discountValue);
-    if (
-      !Number.isFinite(numericDiscount) ||
-      numericDiscount <= 0 ||
-      (discountType === 'percentage' && numericDiscount > 100)
-    ) {
-      return res.status(400).json({ success: false, message: 'Invalid discount value' });
+    if (!Number.isFinite(numericDiscount) || numericDiscount <= 0) {
+      return res.status(400).json({ success: false, message: 'Discount value must be greater than 0' });
+    }
+    if (discountType === 'percentage' && numericDiscount > 100) {
+      return res.status(400).json({
+        success: false,
+        message: `Percentage discount must be between 1 and 100. Select "Flat Amount (₹)" to give ₹${numericDiscount} off.`,
+      });
     }
 
     if (!['all', 'specific_users', 'category'].includes(targetType)) {

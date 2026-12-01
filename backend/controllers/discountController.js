@@ -93,14 +93,16 @@ exports.createDiscount = async (req, res) => {
     }
 
     const value = Number(discountValue);
-    if (
-      !Number.isFinite(value) ||
-      value <= 0 ||
-      (discountType === 'percentage' && value > 100)
-    ) {
+    if (!Number.isFinite(value) || value <= 0) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid discount value',
+        message: 'Discount value must be greater than 0',
+      });
+    }
+    if (discountType === 'percentage' && value > 100) {
+      return res.status(400).json({
+        success: false,
+        message: `Percentage discount must be between 1 and 100. Select "Flat Amount (₹)" to give ₹${value} off.`,
       });
     }
 

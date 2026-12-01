@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  Grid,
   Typography,
   CircularProgress,
 } from '@mui/material';
@@ -106,49 +105,53 @@ const MarketingOverview = ({ onNavigate }) => {
           <CircularProgress />
         </Box>
       ) : (
-        <Grid container spacing={3}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gap: 2.5,
+          }}
+        >
           {cards.map((item) => (
-            <Grid item xs={12} sm={6} md={3} key={item.title}>
-              <Card sx={{ height: '100%', borderRadius: 3, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
-                <CardContent>
-                  <Box
-                    sx={{
-                      width: 54,
-                      height: 54,
-                      borderRadius: 2,
-                      backgroundColor: item.bg,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      mb: 2,
-                    }}
+            <Card key={item.title} sx={{ height: '100%', borderRadius: 3, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+              <CardContent>
+                <Box
+                  sx={{
+                    width: 54,
+                    height: 54,
+                    borderRadius: 2,
+                    backgroundColor: item.bg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mb: 2,
+                  }}
+                >
+                  {item.icon}
+                </Box>
+                <Typography variant="subtitle2" color="text.secondary">
+                  {item.title}
+                </Typography>
+                <Typography variant="h4" fontWeight={800} sx={{ my: 0.5 }}>
+                  {item.value}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+                  {item.subtitle}
+                </Typography>
+                {onNavigate && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    fullWidth
+                    onClick={() => onNavigate(item.target)}
                   >
-                    {item.icon}
-                  </Box>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    {item.title}
-                  </Typography>
-                  <Typography variant="h4" fontWeight={800} sx={{ my: 0.5 }}>
-                    {item.value}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-                    {item.subtitle}
-                  </Typography>
-                  {onNavigate && (
-                    <Button
-                      size="small"
-                      variant="contained"
-                      fullWidth
-                      onClick={() => onNavigate(item.target)}
-                    >
-                      {item.cta}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            </Grid>
+                    {item.cta}
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
           ))}
-        </Grid>
+        </Box>
       )}
     </Box>
   );

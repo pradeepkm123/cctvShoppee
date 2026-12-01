@@ -8,7 +8,6 @@ import {
   CardContent,
   Checkbox,
   FormControlLabel,
-  Grid,
   List,
   ListItem,
   ListItemText,
@@ -106,111 +105,110 @@ const NotificationCampaigns = () => {
       <Card sx={{ borderRadius: 3 }}>
         <CardContent>
           <Box component="form" onSubmit={handleSend}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr 1fr' },
+                gap: 2,
+                mb: 2,
+              }}
+            >
+              <TextField
+                fullWidth
+                size="small"
+                label="Notification Title"
+                placeholder="e.g. Flash Sale Live Now!"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Notification Type"
+                value={form.type}
+                onChange={(e) => setForm({ ...form, type: e.target.value })}
+              >
+                <MenuItem value="offer">Offer</MenuItem>
+                <MenuItem value="order">Order</MenuItem>
+                <MenuItem value="reward">Reward</MenuItem>
+                <MenuItem value="general">General</MenuItem>
+              </TextField>
+              <TextField
+                fullWidth
+                size="small"
+                label="Redirect URL"
+                placeholder="/offers"
+                value={form.redirectUrl}
+                onChange={(e) => setForm({ ...form, redirectUrl: e.target.value })}
+              />
+            </Box>
+
+            <Box sx={{ mb: 2 }}>
+              <TextField
+                fullWidth
+                multiline
+                rows={3}
+                size="small"
+                label="Message Body"
+                placeholder="Write your customer notification message..."
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                required
+              />
+            </Box>
+
+            <Box sx={{ mb: 2 }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={sendToAll}
+                    onChange={(e) => setSendToAll(e.target.checked)}
+                  />
+                }
+                label={
+                  sendToAll
+                    ? 'Broadcast to ALL registered customers'
+                    : `Target Selected Customers (${selectedUserIds.length} selected)`
+                }
+              />
+            </Box>
+
+            {!sendToAll && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
                 <TextField
                   fullWidth
                   size="small"
-                  label="Notification Title"
-                  placeholder="e.g. Flash Sale Live Now!"
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  required
+                  placeholder="Search customers by name, email, or mobile..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  sx={{ mb: 1 }}
                 />
-              </Grid>
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Notification Type"
-                  value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value })}
-                >
-                  <MenuItem value="offer">Offer</MenuItem>
-                  <MenuItem value="order">Order</MenuItem>
-                  <MenuItem value="reward">Reward</MenuItem>
-                  <MenuItem value="general">General</MenuItem>
-                </TextField>
-              </Grid>
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Redirect URL"
-                  placeholder="/offers"
-                  value={form.redirectUrl}
-                  onChange={(e) => setForm({ ...form, redirectUrl: e.target.value })}
-                />
-              </Grid>
+                <List dense sx={{ maxHeight: 200, overflowY: 'auto' }}>
+                  {customers.map((c) => (
+                    <ListItem button key={c._id} onClick={() => toggleUser(c._id)}>
+                      <Checkbox
+                        edge="start"
+                        checked={selectedUserIds.includes(c._id)}
+                        tabIndex={-1}
+                        disableRipple
+                      />
+                      <ListItemText
+                        primary={c.name}
+                        secondary={`${c.email} • ${c.mobileNo}`}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </Paper>
+            )}
 
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  multiline
-                  rows={3}
-                  size="small"
-                  label="Message Body"
-                  placeholder="Write your customer notification message..."
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={sendToAll}
-                      onChange={(e) => setSendToAll(e.target.checked)}
-                    />
-                  }
-                  label={
-                    sendToAll
-                      ? 'Broadcast to ALL registered customers'
-                      : `Target Selected Customers (${selectedUserIds.length} selected)`
-                  }
-                />
-              </Grid>
-
-              {!sendToAll && (
-                <Grid item xs={12}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      placeholder="Search customers by name, email, or mobile..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      sx={{ mb: 1 }}
-                    />
-                    <List dense sx={{ maxHeight: 200, overflowY: 'auto' }}>
-                      {customers.map((c) => (
-                        <ListItem button key={c._id} onClick={() => toggleUser(c._id)}>
-                          <Checkbox
-                            edge="start"
-                            checked={selectedUserIds.includes(c._id)}
-                            tabIndex={-1}
-                            disableRipple
-                          />
-                          <ListItemText
-                            primary={c.name}
-                            secondary={`${c.email} • ${c.mobileNo}`}
-                          />
-                        </ListItem>
-                      ))}
-                    </List>
-                  </Paper>
-                </Grid>
-              )}
-
-              <Grid item xs={12}>
-                <Button type="submit" variant="contained" disabled={loading}>
-                  {loading ? 'Dispatching...' : 'Send Live Notification'}
-                </Button>
-              </Grid>
-            </Grid>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="contained" disabled={loading}>
+                {loading ? 'Dispatching...' : 'Send Live Notification'}
+              </Button>
+            </Box>
           </Box>
         </CardContent>
       </Card>
