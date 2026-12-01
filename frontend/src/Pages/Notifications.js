@@ -6,7 +6,7 @@ import Footer from '../Components/Footer';
 import { useNotifications } from '../context/NotificationContext';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://cctvshoppee.onrender.com';
-const ITEMS_PER_PAGE = 8;
+const ITEMS_PER_PAGE = 5;
 
 const TYPE_STYLES = {
   order: { label: 'Order', bg: '#DBEAFE', color: '#1D4ED8' },
@@ -180,13 +180,13 @@ const Notifications = () => {
   return (
     <div>
       <Navbar />
-      <main style={{ backgroundColor: '#F5F7FA', minHeight: '70vh', padding: '40px 15px' }}>
-        <div style={{ maxWidth: '850px', margin: '0 auto' }}>
+      <main style={{ backgroundColor: '#F5F7FA', minHeight: 'calc(100vh - 200px)', padding: '20px 15px' }}>
+        <div style={{ maxWidth: '920px', margin: '0 auto' }}>
           <div
             style={{
               background: '#fff',
               borderRadius: '12px',
-              padding: '24px',
+              padding: '18px 22px',
               boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
             }}
           >
@@ -196,17 +196,17 @@ const Notifications = () => {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '12px',
+                gap: '10px',
                 borderBottom: '1px solid #E5E7EB',
-                paddingBottom: '16px',
-                marginBottom: '20px',
+                paddingBottom: '12px',
+                marginBottom: '14px',
               }}
             >
               <div>
-                <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 700, color: '#111827' }}>
+                <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 700, color: '#111827' }}>
                   Notifications
                 </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#6B7280' }}>
+                <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#6B7280' }}>
                   {unreadCount > 0
                     ? `You have ${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
                     : 'You are all caught up!'}
@@ -264,8 +264,8 @@ const Notifications = () => {
                       key={item._id}
                       onClick={() => openNotification(item)}
                       style={{
-                        padding: '18px',
-                        marginBottom: '12px',
+                        padding: '12px 16px',
+                        marginBottom: '8px',
                         borderRadius: '10px',
                         border: item.isRead ? '1px solid #E5E7EB' : '1px solid #93C5FD',
                         background: item.isRead ? '#FFFFFF' : '#EFF6FF',
@@ -277,8 +277,9 @@ const Notifications = () => {
                         style={{
                           display: 'flex',
                           justifyContent: 'space-between',
-                          alignItems: 'flex-start',
+                          alignItems: 'center',
                           gap: '10px',
+                          flexWrap: 'wrap',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -294,7 +295,7 @@ const Notifications = () => {
                           >
                             {badge.label}
                           </span>
-                          <strong style={{ fontSize: '15px', color: '#111827' }}>{item.title}</strong>
+                          <strong style={{ fontSize: '14px', color: '#111827' }}>{item.title}</strong>
                           {!item.isRead && (
                             <span
                               style={{
@@ -308,33 +309,36 @@ const Notifications = () => {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteTarget(item);
-                          }}
-                          title="Delete notification"
-                          aria-label="Delete notification"
-                          style={{
-                            border: 'none',
-                            background: 'transparent',
-                            color: '#9CA3AF',
-                            cursor: 'pointer',
-                            fontSize: '18px',
-                            lineHeight: 1,
-                          }}
-                        >
-                          <i className="las la-trash-alt"></i>
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <small style={{ color: '#9CA3AF', fontSize: '12px' }}>
+                            {new Date(item.createdAt).toLocaleString()}
+                          </small>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteTarget(item);
+                            }}
+                            title="Delete notification"
+                            aria-label="Delete notification"
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#9CA3AF',
+                              cursor: 'pointer',
+                              fontSize: '17px',
+                              lineHeight: 1,
+                              padding: 0,
+                            }}
+                          >
+                            <i className="las la-trash-alt"></i>
+                          </button>
+                        </div>
                       </div>
 
-                      <p style={{ margin: '8px 0 6px', color: '#374151', fontSize: '14px' }}>
+                      <p style={{ margin: '5px 0 0', color: '#374151', fontSize: '13.5px', lineHeight: 1.4 }}>
                         {item.message}
                       </p>
-                      <small style={{ color: '#9CA3AF' }}>
-                        {new Date(item.createdAt).toLocaleString()}
-                      </small>
                     </div>
                   );
                 })}
@@ -347,9 +351,9 @@ const Notifications = () => {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       flexWrap: 'wrap',
-                      gap: '12px',
-                      marginTop: '24px',
-                      paddingTop: '18px',
+                      gap: '10px',
+                      marginTop: '14px',
+                      paddingTop: '14px',
                       borderTop: '1px solid #E5E7EB',
                     }}
                   >
