@@ -4,6 +4,7 @@ import axios from 'axios';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
 import { WishlistContext } from '../Components/WishlistContext';
+import { useNotifications } from '../context/NotificationContext';
 
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
 
@@ -18,8 +19,9 @@ function MyAccount() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // 👉 Consume global wishlist count from context (kept in sync by Wishlist page & Navbar)
+  // 👉 Consume global wishlist count & real-time notifications from context
   const { wishlistCount, updateWishlistCount } = useContext(WishlistContext);
+  const { unreadCount = 0 } = useNotifications() || {};
 
   // --- helpers
   const safeLen = (maybeArr) => (Array.isArray(maybeArr) ? maybeArr.length : 0);
@@ -147,6 +149,8 @@ function MyAccount() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+    window.dispatchEvent(new Event('authChange'));
     navigate('/login');
   };
 
@@ -200,7 +204,12 @@ function MyAccount() {
                                 <div className="profile__main-inner d-flex flex-wrap align-items-center">
                                   <div className="profile__main-content">
                                     <h4 className="profile__main-title">Welcome {user.name || 'User'}!</h4>
-                                    <p>You have <span>08</span> notifications</p>
+                                    <p
+                                      style={{ cursor: 'pointer' }}
+                                      onClick={() => handleNavigation('/notifications')}
+                                    >
+                                      You have <span>{String(unreadCount).padStart(2, '0')}</span> unread notification{unreadCount === 1 ? '' : 's'}
+                                    </p>
                                   </div>
                                 </div>
                               </div>
@@ -252,6 +261,25 @@ function MyAccount() {
                                     </span>
                                   </div>
                                   <h4 className="profile__main-info-title">Super Coin</h4>
+                                </div>
+                              </div>
+
+                              {/* Notifications */}
+                              <div className="col-md-3 col-sm-6">
+                                <div
+                                  className="profile__main-info-item"
+                                  onClick={() => handleNavigation('/notifications')}
+                                  style={{ cursor: 'pointer' }}
+                                >
+                                  <div className="profile__main-info-icon">
+                                    <span>
+                                      <span className="profile-icon-count profile-notifications">
+                                        {unreadCount}
+                                      </span>
+                                      <i className="las la-bell" style={{ fontSize: '50px' }}></i>
+                                    </span>
+                                  </div>
+                                  <h4 className="profile__main-info-title">Notifications</h4>
                                 </div>
                               </div>
                             </div>
