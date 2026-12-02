@@ -60,8 +60,8 @@ export default function HomeBanner({ storeId = 'default' }) {
     return (
       <section className="hb-wrap" aria-label="Featured deals">
         <div
+          className="hb-swiper"
           style={{
-            height: 'clamp(260px, 32vw, 460px)',
             backgroundColor: '#E2E8F0',
             display: 'flex',
             alignItems: 'center',
