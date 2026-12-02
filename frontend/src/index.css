@@ -11,3 +11,12 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Hide Shofy template's injected floating left-side theme settings widget */
+.tp-theme-settings-area,
+.tp-theme-settings-open,
+.tp-theme-settings-open-btn {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
