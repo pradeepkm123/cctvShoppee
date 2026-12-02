@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import axios from 'axios';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
+import { WishlistContext } from '../Components/WishlistContext';
 import '../Pages/Home.css';
 
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
@@ -73,6 +74,8 @@ function Product() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [addingCartId, setAddingCartId] = useState(null);
   const [addingWishlistId, setAddingWishlistId] = useState(null);
+  const [wishlistIds, setWishlistIds] = useState([]);
+  const { updateWishlistCount } = useContext(WishlistContext) || {};
 
   const itemsPerPage = 12;
   const location = useLocation();
@@ -100,6 +103,32 @@ function Product() {
     fetchProducts();
     setCurrentPage(1);
   }, [fetchProducts]);
+
+  useEffect(() => {
+    const fetchWishlist = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setWishlistIds([]);
+        return;
+      }
+      const userId = extractUserId(token) || localStorage.getItem('userId');
+      if (!userId) return;
+      try {
+        const res = await axios.get(`${API_BASE}/wishlist/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const list = Array.isArray(res.data) ? res.data : [];
+        const ids = list
+          .map((item) => String(item.productId?._id || item.productId || item._id || ''))
+          .filter(Boolean);
+        setWishlistIds(ids);
+        if (updateWishlistCount) updateWishlistCount(list.length);
+      } catch (err) {
+        console.error('Error fetching wishlist:', err);
+      }
+    };
+    fetchWishlist();
+  }, [updateWishlistCount]);
 
   const toggleFilterOption = (groupKey, option) => {
     setFilters((prev) => {
@@ -190,7 +219,7 @@ function Product() {
     }
   };
 
-  const handleAddToWishlist = async (productId) => {
+  const handleToggleWishlist = async (productId) => {
     const token = localStorage.getItem('token');
     if (!token) {
       toast.info('Please log in to save items to your wishlist');
@@ -198,17 +227,42 @@ function Product() {
       return;
     }
     const userId = extractUserId(token) || localStorage.getItem('userId');
+    if (!userId) {
+      toast.error('User session not found. Please log in again.');
+      return;
+    }
+    const idStr = String(productId);
+    const currentlyWishlisted = wishlistIds.includes(idStr);
     try {
       setAddingWishlistId(productId);
-      const { data } = await axios.post(
-        `${API_BASE}/wishlist/add`,
-        { userId, productId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (data?.message === 'Product already in wishlist') {
-        toast.info('Already in your wishlist');
+      if (currentlyWishlisted) {
+        await axios.post(
+          `${API_BASE}/wishlist/remove`,
+          { userId, productId },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setWishlistIds((prev) => {
+          const next = prev.filter((id) => id !== idStr);
+          if (updateWishlistCount) updateWishlistCount(next.length);
+          return next;
+        });
+        toast.info('Removed from wishlist');
       } else {
-        toast.success('Added to wishlist!');
+        const { data } = await axios.post(
+          `${API_BASE}/wishlist/add`,
+          { userId, productId },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setWishlistIds((prev) => {
+          const next = prev.includes(idStr) ? prev : [...prev, idStr];
+          if (updateWishlistCount) updateWishlistCount(next.length);
+          return next;
+        });
+        if (data?.message === 'Product already in wishlist') {
+          toast.info('Already in your wishlist');
+        } else {
+          toast.success('Added to wishlist!');
+        }
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update wishlist');
@@ -609,32 +663,37 @@ function Product() {
                                   </span>
                                 )}
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleAddToWishlist(product._id)}
-                                  disabled={addingWishlistId === product._id}
-                                  title="Add to Wishlist"
-                                  aria-label="Add to Wishlist"
-                                  style={{
-                                    position: 'absolute',
-                                    top: '10px',
-                                    right: '10px',
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '50%',
-                                    border: '1px solid #E2E8F0',
-                                    backgroundColor: '#FFFFFF',
-                                    color: '#EF4444',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    fontSize: '16px',
-                                    boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                                  }}
-                                >
-                                  <i className="las la-heart"></i>
-                                </button>
+                                {(() => {
+                                  const isWishlisted = wishlistIds.includes(String(product._id));
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleWishlist(product._id)}
+                                      disabled={addingWishlistId === product._id}
+                                      title={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                                      aria-label={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                                      style={{
+                                        position: 'absolute',
+                                        top: '10px',
+                                        right: '10px',
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '50%',
+                                        border: isWishlisted ? '1px solid #FECACA' : '1px solid #E2E8F0',
+                                        backgroundColor: isWishlisted ? '#FEF2F2' : '#FFFFFF',
+                                        color: isWishlisted ? '#EF4444' : '#94A3B8',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        fontSize: '16px',
+                                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                                      }}
+                                    >
+                                      <i className={isWishlisted ? 'las la-heart' : 'lar la-heart'}></i>
+                                    </button>
+                                  );
+                                })()}
 
                                 <Link
                                   to={`/product/${product._id}`}
