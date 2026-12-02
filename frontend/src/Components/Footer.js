@@ -1,261 +1,293 @@
-// import React from 'react';
-// import Logo from '../Image/logo.png';
-// import '../Pages/Home.css'
-
-// function Footer() {
-//     return (
-//         <div>
-//             <footer>
-//                 <div class="tp-footer-area" style={{ backgroundColor: '#484848' }}>
-//                     <div class="tp-footer-top pt-95 pb-40">
-//                         <div class="container">
-//                             <div class="row">
-//                                 <div class="col-xl-4 col-lg-3 col-md-4 col-sm-6">
-//                                     <div class="tp-footer-widget footer-col-1 mb-50">
-//                                         <div class="tp-footer-widget-content">
-//                                             <div class="tp-footer-logo">
-//                                                 <a href="index.html">
-//                                                     <img src={Logo} alt="logo" width={300} />
-//                                                 </a>
-//                                             </div>
-//                                             <div class="tp-footer-social">
-//                                                 <a href="https://www.facebook.com/CCTVONLINESHOPPE/" target="_blank"><i class="lab la-facebook"></i></a>
-//                                                 <a href="https://www.instagram.com/cctv_shoppe/" target="_blank"><i class="lab la-instagram"></i></a>
-//                                                 <a href="#" target="_blank"><i class="lab la-youtube"></i></a>
-//                                             </div>
-//                                         </div>
-//                                     </div>
-//                                 </div>
-//                                 <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
-//                                     <div class="tp-footer-widget footer-col-2 mb-50">
-//                                         <h4 class="tp-footer-widget-title">My Account</h4>
-//                                         <div class="tp-footer-widget-content">
-//                                             <ul>
-//                                                 <li><a href="/shipping">Shipping</a></li>
-//                                                 <li><a href="/wishlist">Wishlist</a></li>
-//                                                 <li><a href="/account">My Account</a></li>
-//                                                 <li><a href="/orders">Order History</a></li>
-//                                                 <li><a href="/cancellation-return">Cancellation & Return</a></li>
-//                                             </ul>
-//                                         </div>
-//                                     </div>
-//                                 </div>
-//                                 <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-//                                     <div class="tp-footer-widget footer-col-3 mb-50">
-//                                         <h4 class="tp-footer-widget-title">Infomation</h4>
-//                                         <div class="tp-footer-widget-content">
-//                                             <ul>
-//                                                 <li><a href="#">Our Story</a></li>
-//                                                 <li><a href="/about">About Us</a></li>
-//                                                 <li><a href="/privacy-policy">Privacy Policy</a></li>
-//                                                 <li><a href="/term-conditions">Terms & Conditions</a></li>
-//                                                 <li><a href="/contact">Contact Us</a></li>
-//                                             </ul>
-//                                         </div>
-//                                     </div>
-//                                 </div>
-//                                 <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-//                                     <div class="tp-footer-widget footer-col-4 mb-50">
-//                                         <h4 class="tp-footer-widget-title">Talk To Us</h4>
-//                                         <div class="tp-footer-widget-content">
-//                                             <div class="tp-footer-talk mb-20">
-//                                                 <span>Got Questions? Call us</span>
-//                                                 <h4><a href="tel:+919994335344">+91 9994335344</a></h4>
-//                                             </div>
-//                                             <div class="tp-footer-contact">
-//                                                 <div class="tp-footer-contact-item d-flex align-items-start">
-//                                                     <div class="tp-footer-contact-icon">
-//                                                         <span>
-//                                                             <svg width="18" height="16" viewBox="0 0 18 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ color: '#fff' }}>
-//                                                                 <path d="M1 5C1 2.2 2.6 1 5 1H13C15.4 1 17 2.2 17 5V10.6C17 13.4 15.4 14.6 13 14.6H5" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-//                                                                 <path d="M13 5.40039L10.496 7.40039C9.672 8.05639 8.32 8.05639 7.496 7.40039L5 5.40039" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-//                                                                 <path d="M1 11.4004H5.8" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-//                                                                 <path d="M1 8.19922H3.4" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-//                                                             </svg>
-//                                                         </span>
-//                                                     </div>
-//                                                     <div class="tp-footer-contact-content">
-//                                                         <p><a href="mailto:sales@cctvshoppee.com ">sales@cctvshoppee.com</a></p>
-//                                                     </div>
-//                                                 </div>
-//                                                 <div class="tp-footer-contact-item d-flex align-items-start">
-//                                                     <div class="tp-footer-contact-icon">
-//                                                         <span>
-//                                                             <svg width="17" height="20" viewBox="0 0 17 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ color: '#fff' }}>
-//                                                                 <path d="M8.50001 10.9417C9.99877 10.9417 11.2138 9.72668 11.2138 8.22791C11.2138 6.72915 9.99877 5.51416 8.50001 5.51416C7.00124 5.51416 5.78625 6.72915 5.78625 8.22791C5.78625 9.72668 7.00124 10.9417 8.50001 10.9417Z" stroke="currentColor" stroke-width="1.5" />
-//                                                                 <path d="M1.21115 6.64496C2.92464 -0.887449 14.0841 -0.878751 15.7889 6.65366C16.7891 11.0722 14.0406 14.8123 11.6313 17.126C9.88298 18.8134 7.11704 18.8134 5.36006 17.126C2.95943 14.8123 0.210885 11.0635 1.21115 6.64496Z" stroke="currentColor" stroke-width="1.5" />
-//                                                             </svg>
-//                                                         </span>
-//                                                     </div>
-//                                                     <div class="tp-footer-contact-content">
-//                                                         <p><a href="https://www.google.com/maps/place/Sleepy+Hollow+Rd,+Gouverneur,+NY+13642,+USA/@44.3304966,-75.4552367,17z/data=!3m1!4b1!4m6!3m5!1s0x4cccddac8972c5eb:0x56286024afff537a!8m2!3d44.3304928!4d-75.453048!16s%2Fg%2F1tdsjdj4" target="_blank">79 Sleepy Hollow St. <br /> Jamaica, New York 1432</a></p>
-//                                                     </div>
-//                                                 </div>
-//                                             </div>
-//                                         </div>
-//                                     </div>
-//                                 </div>
-//                             </div>
-//                         </div>
-//                     </div>
-//                     <div class="tp-footer-bottom">
-//                         <div class="container">
-//                             <div class="tp-footer-bottom-wrapper">
-//                                 <div class="row align-items-center">
-//                                     <div class="col-md-6">
-//                                         <div class="tp-footer-copyright">
-//                                             <p>© 2025 All Rights Reserved  | <a href="index.html">CCTV SHOPPEE</a></p>
-//                                         </div>
-//                                     </div>
-//                                     <div class="col-md-6">
-//                                         <div class="tp-footer-payment text-md-end">
-//                                             <p>
-//                                                 <img src="assets/img/footer/footer-pay.png" alt="" />
-//                                             </p>
-//                                         </div>
-//                                     </div>
-//                                 </div>
-//                             </div>
-//                         </div>
-//                     </div>
-//                 </div>
-//             </footer>
-//         </div>
-//     )
-// }
-
-// export default Footer
-
-
-
-
-
-
-
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Logo from '../Image/logo.png';
-import '../Pages/Home.css'
+import '../Pages/Home.css';
 
 function Footer() {
-    return (
-        <div>
-            <footer>
-                <div class="tp-footer-area" style={{ backgroundColor: '#484848' }}>
-                    <div class="tp-footer-top pt-95 pb-40">
-                        <div class="container">
-                            <div class="row">
-                                <div class="col-xl-4 col-lg-3 col-md-4 col-sm-6">
-                                    <div class="tp-footer-widget footer-col-1 mb-50">
-                                        <div class="tp-footer-widget-content">
-                                            <div class="tp-footer-logo">
-                                                <a href="index.html">
-                                                    <img src={Logo} alt="logo" width={300} />
-                                                </a>
-                                            </div>
-                                            <div class="tp-footer-social">
-                                                <a href="https://www.facebook.com/CCTVONLINESHOPPE/" target="_blank"><i class="lab la-facebook"></i></a>
-                                                <a href="https://www.instagram.com/cctv_shoppe/" target="_blank"><i class="lab la-instagram"></i></a>
-                                                <a href="#" target="_blank"><i class="lab la-youtube"></i></a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
-                                    <div class="tp-footer-widget footer-col-2 mb-50">
-                                        <h4 class="tp-footer-widget-title">My Account</h4>
-                                        <div class="tp-footer-widget-content">
-                                            <ul>
-                                                <li><a href="/shipping">Shipping</a></li>
-                                                <li><a href="/wishlist">Wishlist</a></li>
-                                                <li><a href="/account">My Account</a></li>
-                                                <li><a href="/orders">Order History</a></li>
-                                                <li><a href="/cancellation-return">Cancellation & Return</a></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-                                    <div class="tp-footer-widget footer-col-3 mb-50">
-                                        <h4 class="tp-footer-widget-title">Infomation</h4>
-                                        <div class="tp-footer-widget-content">
-                                            <ul>
-                                                <li><a href="#">Our Story</a></li>
-                                                <li><a href="/about">About Us</a></li>
-                                                <li><a href="/privacy-policy">Privacy Policy</a></li>
-                                                <li><a href="/term-conditions">Terms & Conditions</a></li>
-                                                <li><a href="/contact">Contact Us</a></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-                                    <div class="tp-footer-widget footer-col-4 mb-50">
-                                        <h4 class="tp-footer-widget-title">Talk To Us</h4>
-                                        <div class="tp-footer-widget-content">
-                                            <div class="tp-footer-talk mb-20">
-                                                <span>Got Questions? Call us</span>
-                                                <h4><a href="tel:+917418667333">+91 7418667333</a></h4>
-                                            </div>
-                                            <div class="tp-footer-contact">
-                                                <div class="tp-footer-contact-item d-flex align-items-start">
-                                                    <div class="tp-footer-contact-icon">
-                                                        <span>
-                                                            <svg width="18" height="16" viewBox="0 0 18 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ color: '#fff' }}>
-                                                                <path d="M1 5C1 2.2 2.6 1 5 1H13C15.4 1 17 2.2 17 5V10.6C17 13.4 15.4 14.6 13 14.6H5" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path d="M13 5.40039L10.496 7.40039C9.672 8.05639 8.32 8.05639 7.496 7.40039L5 5.40039" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path d="M1 11.4004H5.8" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path d="M1 8.19922H3.4" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-                                                            </svg>
-                                                        </span>
-                                                    </div>
-                                                    <div class="tp-footer-contact-content">
-                                                        <p><a href="mailto:sales@cctvshoppee.com ">sales@cctvshoppee.com</a></p>
-                                                    </div>
-                                                </div>
-                                                <div class="tp-footer-contact-item d-flex align-items-start">
-                                                    <div class="tp-footer-contact-icon">
-                                                        <span>
-                                                            <svg width="17" height="20" viewBox="0 0 17 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ color: '#fff' }}>
-                                                                <path d="M8.50001 10.9417C9.99877 10.9417 11.2138 9.72668 11.2138 8.22791C11.2138 6.72915 9.99877 5.51416 8.50001 5.51416C7.00124 5.51416 5.78625 6.72915 5.78625 8.22791C5.78625 9.72668 7.00124 10.9417 8.50001 10.9417Z" stroke="currentColor" stroke-width="1.5" />
-                                                                <path d="M1.21115 6.64496C2.92464 -0.887449 14.0841 -0.878751 15.7889 6.65366C16.7891 11.0722 14.0406 14.8123 11.6313 17.126C9.88298 18.8134 7.11704 18.8134 5.36006 17.126C2.95943 14.8123 0.210885 11.0635 1.21115 6.64496Z" stroke="currentColor" stroke-width="1.5" />
-                                                            </svg>
-                                                        </span>
-                                                    </div>
-                                                    <div class="tp-footer-contact-content">
-                                                        <p><a href="https://maps.google.com/?q=173,+NEW+MILITARY+ROAD,+KANNIGAPURAM,+TNHB+MIG+V+BLOCK,+AVADI,+TAMIL+NADU+-+600054" target="_blank">173, New Military Road, Kannigapuram,<br /> TNHB MIG V Block, Avadi, Tamil Nadu - 600054</a></p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="tp-footer-bottom">
-                        <div class="container">
-                            <div class="tp-footer-bottom-wrapper">
-                                <div class="row align-items-center">
-                                    <div class="col-md-6">
-                                        <div class="tp-footer-copyright">
-                                            <p>© 2026 All Rights Reserved  | <a href="index.html">CCTV SHOPPEE</a></p>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="tp-footer-payment text-md-end">
-                                            <p>
-                                                <img src="assets/img/footer/footer-pay.png" alt="" />
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+  const accountLinks = [
+    { label: 'My Account', to: '/account' },
+    { label: 'Order History', to: '/orders' },
+    { label: 'Wishlist', to: '/wishlist' },
+    { label: 'Exclusive Offers', to: '/offers' },
+    { label: 'Shipping Info', to: '/shipping' },
+    { label: 'Cancellation & Return', to: '/cancellation-return' },
+  ];
+
+  const infoLinks = [
+    { label: 'All Products', to: '/product' },
+    { label: 'About Us', to: '/about' },
+    { label: 'Privacy Policy', to: '/privacy-policy' },
+    { label: 'Terms & Conditions', to: '/term-conditions' },
+    { label: 'Contact Us', to: '/contact' },
+  ];
+
+  return (
+    <footer style={{ backgroundColor: '#484848', color: '#FFFFFF' }}>
+      <style>{`
+        .cctv-footer-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          color: #E2E8F0;
+          font-size: 13.5px;
+          font-weight: 500;
+          text-decoration: none;
+          transition: color 0.18s ease, transform 0.18s ease;
+        }
+        .cctv-footer-link:hover {
+          color: #FED200;
+          transform: translateX(3px);
+        }
+        .cctv-social-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          background-color: rgba(255, 255, 255, 0.10);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          color: #FFFFFF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 19px;
+          text-decoration: none;
+          transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .cctv-social-btn:hover {
+          background-color: #FED200;
+          border-color: #FED200;
+          color: #1E293B;
+        }
+      `}</style>
+
+      {/* Main Footer Columns */}
+      <div style={{ padding: '48px 0 34px' }}>
+        <div className="container">
+          <div className="row g-4">
+            {/* Brand & About */}
+            <div className="col-lg-4 col-md-6">
+              <Link to="/" style={{ display: 'inline-block', marginBottom: '14px' }}>
+                <img
+                  src={Logo}
+                  alt="CCTV Shoppee"
+                  style={{ maxWidth: '215px', width: '100%', height: 'auto', objectFit: 'contain' }}
+                />
+              </Link>
+              <p
+                style={{
+                  color: '#D1D5DB',
+                  fontSize: '13.5px',
+                  lineHeight: 1.65,
+                  marginBottom: '18px',
+                  maxWidth: '330px',
+                }}
+              >
+                Your trusted destination for HD &amp; IP CCTV cameras, wireless smart security,
+                DVR/NVR recorders, and installation accessories across India.
+              </p>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <a
+                  href="https://www.facebook.com/CCTVONLINESHOPPE/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  className="cctv-social-btn"
+                >
+                  <i className="lab la-facebook-f"></i>
+                </a>
+                <a
+                  href="https://www.instagram.com/cctv_shoppe/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram"
+                  className="cctv-social-btn"
+                >
+                  <i className="lab la-instagram"></i>
+                </a>
+                <a
+                  href="https://www.youtube.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="YouTube"
+                  className="cctv-social-btn"
+                >
+                  <i className="lab la-youtube"></i>
+                </a>
+              </div>
+            </div>
+
+            {/* My Account */}
+            <div className="col-lg-2 col-md-6 col-6">
+              <h5
+                style={{
+                  color: '#FED200',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.6px',
+                  marginBottom: '16px',
+                }}
+              >
+                My Account
+              </h5>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {accountLinks.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="cctv-footer-link">
+                      <i className="las la-angle-right" style={{ fontSize: '11px', color: '#FED200' }}></i>
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Information */}
+            <div className="col-lg-3 col-md-6 col-6">
+              <h5
+                style={{
+                  color: '#FED200',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.6px',
+                  marginBottom: '16px',
+                }}
+              >
+                Information
+              </h5>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {infoLinks.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="cctv-footer-link">
+                      <i className="las la-angle-right" style={{ fontSize: '11px', color: '#FED200' }}></i>
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Talk To Us */}
+            <div className="col-lg-3 col-md-6">
+              <h5
+                style={{
+                  color: '#FED200',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.6px',
+                  marginBottom: '16px',
+                }}
+              >
+                Talk To Us
+              </h5>
+
+              <div
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  borderRadius: '10px',
+                  padding: '12px 14px',
+                  marginBottom: '14px',
+                }}
+              >
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginBottom: '2px' }}>
+                  Got Questions? Call us
                 </div>
-            </footer>
+                <a
+                  href="tel:+917418667333"
+                  style={{
+                    color: '#FED200',
+                    fontSize: '17px',
+                    fontWeight: 800,
+                    textDecoration: 'none',
+                  }}
+                >
+                  +91 7418667333
+                </a>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px' }}>
+                <a
+                  href="mailto:sales@cctvshoppee.com"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    color: '#E2E8F0',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <i className="las la-envelope" style={{ fontSize: '18px', color: '#FED200', flexShrink: 0 }}></i>
+                  <span>sales@cctvshoppee.com</span>
+                </a>
+
+                <a
+                  href="https://maps.google.com/?q=173,+NEW+MILITARY+ROAD,+KANNIGAPURAM,+TNHB+MIG+V+BLOCK,+AVADI,+TAMIL+NADU+-+600054"
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    color: '#E2E8F0',
+                    textDecoration: 'none',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <i className="las la-map-marker" style={{ fontSize: '18px', color: '#FED200', marginTop: '2px', flexShrink: 0 }}></i>
+                  <span>
+                    173, New Military Road, Kannigapuram, TNHB MIG V Block, Avadi, Tamil Nadu - 600054
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
-    )
+      </div>
+
+      {/* Bottom Copyright & Payment Bar */}
+      <div
+        style={{
+          backgroundColor: 'rgba(0, 0, 0, 0.2)',
+          borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+          padding: '16px 0',
+        }}
+      >
+        <div className="container">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <p style={{ margin: 0, fontSize: '13px', color: '#CBD5E1' }}>
+              © {new Date().getFullYear()} All Rights Reserved |{' '}
+              <Link to="/" style={{ color: '#FED200', fontWeight: 700, textDecoration: 'none' }}>
+                CCTV SHOPPEE
+              </Link>
+            </p>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {['UPI', 'Razorpay', 'Cards', 'NetBanking', 'COD'].map((method) => (
+                <span
+                  key={method}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#F8FAFC',
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.16)',
+                    borderRadius: '6px',
+                    padding: '3px 9px',
+                    letterSpacing: '0.3px',
+                  }}
+                >
+                  {method}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
 }
 
-export default Footer
+export default Footer;
