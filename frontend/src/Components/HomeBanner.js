@@ -58,61 +58,56 @@ export default function HomeBanner({ storeId = 'default' }) {
 
   if (loading) {
     return (
-      <div className="container" style={{ maxWidth: '1380px' }}>
-        <section className="hb-wrap" aria-label="Featured deals">
-          <div
-            style={{
-              height: 'clamp(200px, 24vw, 350px)',
-              borderRadius: '12px',
-              backgroundColor: '#E2E8F0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#64748B',
-              fontSize: '14px',
-              fontWeight: 500,
-            }}
-          >
-            Loading deals banner...
-          </div>
-        </section>
-      </div>
+      <section className="hb-wrap" aria-label="Featured deals">
+        <div
+          style={{
+            height: 'clamp(260px, 32vw, 460px)',
+            backgroundColor: '#E2E8F0',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#64748B',
+            fontSize: '14px',
+            fontWeight: 500,
+          }}
+        >
+          Loading deals banner...
+        </div>
+      </section>
     );
   }
 
   if (error) {
     return (
-      <div className="container" style={{ maxWidth: '1380px' }}>
-        <section className="hb-wrap" aria-label="Featured deals">
-          <div
+      <section className="hb-wrap" aria-label="Featured deals">
+        <div
+          style={{
+            padding: '44px 20px',
+            textAlign: 'center',
+            backgroundColor: '#FFFBEB',
+            color: '#92400E',
+            borderTop: '1px solid #FDE68A',
+            borderBottom: '1px solid #FDE68A',
+          }}
+        >
+          <p style={{ marginBottom: '10px' }}>{error}</p>
+          <button
+            type="button"
+            onClick={fetchSlides}
             style={{
-              padding: '44px 20px',
-              borderRadius: '12px',
-              textAlign: 'center',
-              backgroundColor: '#FFFBEB',
-              color: '#92400E',
-              border: '1px solid #FDE68A',
+              padding: '7px 16px',
+              backgroundColor: '#2874F0',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 600,
             }}
           >
-            <p style={{ marginBottom: '10px' }}>{error}</p>
-            <button
-              type="button"
-              onClick={fetchSlides}
-              style={{
-                padding: '7px 16px',
-                backgroundColor: '#2874F0',
-                color: '#FFFFFF',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Retry
-            </button>
-          </div>
-        </section>
-      </div>
+            Retry
+          </button>
+        </div>
+      </section>
     );
   }
 
@@ -121,40 +116,38 @@ export default function HomeBanner({ storeId = 'default' }) {
   }
 
   return (
-    <div className="container" style={{ maxWidth: '1380px' }}>
-      <section className="hb-wrap" aria-label="Featured deals">
-        <Swiper
-          modules={[Autoplay, Navigation, Pagination, Keyboard, Parallax, EffectFade]}
-          className="hb-swiper"
-          slidesPerView={1}
-          loop={slides.length > 1}
-          speed={800}
-          effect="fade"
-          autoplay={{ delay: 3500, disableOnInteraction: false }}
-          pagination={{ clickable: true }}
-          navigation={slides.length > 1}
-          keyboard={{ enabled: true }}
-          parallax
-        >
-          {slides.map((s) => (
-            <SwiperSlide key={s._id}>
-              <div className="hb-slide" style={{ backgroundColor: s.backgroundColor || 'transparent' }}>
-                <img
-                  src={s.imageUrl}
-                  loading="lazy"
-                  alt={s.title}
-                  className="hb-bg"
-                  onError={(e) => {
-                    e.currentTarget.src =
-                      'https://via.placeholder.com/1200x400/2874F0/ffffff?text=CCTV+Shoppee+Deals';
-                  }}
-                />
-                <div className="hb-overlay" />
-              </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </section>
-    </div>
+    <section className="hb-wrap" aria-label="Featured deals">
+      <Swiper
+        modules={[Autoplay, Navigation, Pagination, Keyboard, Parallax, EffectFade]}
+        className="hb-swiper"
+        slidesPerView={1}
+        loop={slides.length > 1}
+        speed={800}
+        effect="fade"
+        autoplay={{ delay: 3500, disableOnInteraction: false }}
+        pagination={{ clickable: true }}
+        navigation={slides.length > 1}
+        keyboard={{ enabled: true }}
+        parallax
+      >
+        {slides.map((s) => (
+          <SwiperSlide key={s._id}>
+            <div className="hb-slide" style={{ backgroundColor: s.backgroundColor || 'transparent' }}>
+              <img
+                src={s.imageUrl}
+                loading="lazy"
+                alt={s.title}
+                className="hb-bg"
+                onError={(e) => {
+                  e.currentTarget.src =
+                    'https://via.placeholder.com/1600x500/2874F0/ffffff?text=CCTV+Shoppee+Deals';
+                }}
+              />
+              <div className="hb-overlay" />
+            </div>
+          </SwiperSlide>
+        ))}
+      </Swiper>
+    </section>
   );
 }
