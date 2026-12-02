@@ -15,11 +15,11 @@ function Home() {
     <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
       <main style={{ flex: 1, paddingBottom: '28px' }}>
-        {/* Flipkart Top Category Strip */}
-        <Category />
-
-        {/* Flipkart Hero Deals Carousel */}
+        {/* Full-Width Hero Deals Carousel */}
         <HomeBanner />
+
+        {/* Horizontal Scrolling Category Strip */}
+        <Category />
 
         {/* Trending & Top Deals Shelf */}
         <TrendingProducts />
