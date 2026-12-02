@@ -7,6 +7,7 @@ import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
 import RelatedProduct from '../Components/RelatedProduct';
 import { UserContext } from '../context/UserContext';
+import { WishlistContext } from '../Components/WishlistContext';
 import '../Pages/ProductDetails.css';
 
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
@@ -62,7 +63,7 @@ const useProductMedia = (product) =>
     return { thumbs, activeMedia };
   }, [product]);
 
-const MediaViewer = ({ activeMedia, mainVideoRef, productName, onWishlistClick }) => (
+const MediaViewer = ({ activeMedia, mainVideoRef, productName, onWishlistClick, isWishlisted, wishlistBusy }) => (
   <div
     style={{
       position: 'relative',
@@ -82,8 +83,9 @@ const MediaViewer = ({ activeMedia, mainVideoRef, productName, onWishlistClick }
     <button
       type="button"
       onClick={onWishlistClick}
-      aria-label="Add to wishlist"
-      title="Save to Wishlist"
+      disabled={wishlistBusy}
+      aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+      title={isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
       style={{
         position: 'absolute',
         top: '12px',
@@ -92,18 +94,19 @@ const MediaViewer = ({ activeMedia, mainVideoRef, productName, onWishlistClick }
         width: '38px',
         height: '38px',
         borderRadius: '50%',
-        border: '1px solid #E2E8F0',
-        backgroundColor: '#FFFFFF',
-        color: '#EF4444',
+        border: isWishlisted ? '1px solid #FECACA' : '1px solid #E2E8F0',
+        backgroundColor: isWishlisted ? '#FEF2F2' : '#FFFFFF',
+        color: isWishlisted ? '#EF4444' : '#94A3B8',
         boxShadow: '0 2px 8px rgba(15, 23, 42, 0.12)',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontSize: '19px',
-        cursor: 'pointer',
+        cursor: wishlistBusy ? 'wait' : 'pointer',
+        transition: 'all 0.18s ease',
       }}
     >
-      <i className="las la-heart"></i>
+      <i className={isWishlisted ? 'las la-heart' : 'lar la-heart'}></i>
     </button>
 
     {activeMedia?.type === 'image' && (
@@ -456,10 +459,13 @@ const LoginDialog = ({ show, onClose, onLogin, action }) =>
 export default function ProductDetails() {
   const { id } = useParams();
   const { user: contextUser } = useContext(UserContext) || {};
+  const { wishlistCount, updateWishlistCount } = useContext(WishlistContext) || {};
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [reviews, setReviews] = useState([]);
   const [userId, setUserId] = useState(null);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
   const [accountUserName, setAccountUserName] = useState(contextUser?.name || '');
   const [activeMedia, setActiveMedia] = useState(null);
   const [thumbStart, setThumbStart] = useState(0);
@@ -491,7 +497,7 @@ export default function ProductDetails() {
           const fetchedName = userRes?.data?.data?.name;
           if (fetchedName) setAccountUserName(fetchedName);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [contextUser]);
 
@@ -543,10 +549,31 @@ export default function ProductDetails() {
   }, [id]);
 
   useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token || !userId) {
+      setIsWishlisted(false);
+      return;
+    }
+    axios
+      .get(`${API_BASE}/wishlist/${userId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const matched = list.some((item) => String(item?._id || item?.product?._id || item) === String(id));
+        setIsWishlisted(matched);
+        if (typeof updateWishlistCount === 'function') {
+          updateWishlistCount(list.length);
+        }
+      })
+      .catch(() => {});
+  }, [userId, id, updateWishlistCount]);
+
+  useEffect(() => {
     if (activeMedia?.type === 'video' && mainVideoRef.current) {
       const timer = setTimeout(() => {
         try {
-          mainVideoRef.current.play().catch(() => {});
+          mainVideoRef.current.play().catch(() => { });
         } catch (playErr) {
           console.error('Error playing video:', playErr);
         }
@@ -612,24 +639,48 @@ export default function ProductDetails() {
     });
   };
 
-  const handleAddToWishlist = async () => {
+  const handleToggleWishlist = async () => {
     if (!isLoggedIn()) {
       setDialogAction('wishlist');
       setShowLoginDialog(true);
       return;
     }
+    if (wishlistBusy) return;
     try {
+      setWishlistBusy(true);
       const token = localStorage.getItem('token');
-      const { data } = await axios.post(
-        `${API_BASE}/wishlist/add`,
-        { userId, productId: id },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (data.message === 'Product added to wishlist') toast.success('Product added to wishlist!');
-      else if (data.message === 'Product already in wishlist') toast.info('Product is already in your wishlist!');
-      else toast.success('Wishlist updated!');
+      const activeUserId = userId || localStorage.getItem('userId');
+      if (isWishlisted) {
+        await axios.post(
+          `${API_BASE}/wishlist/remove`,
+          { userId: activeUserId, productId: id },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setIsWishlisted(false);
+        if (typeof updateWishlistCount === 'function') {
+          updateWishlistCount(Math.max(0, (wishlistCount || 1) - 1));
+        }
+        toast.info('Removed from wishlist');
+      } else {
+        const { data } = await axios.post(
+          `${API_BASE}/wishlist/add`,
+          { userId: activeUserId, productId: id },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setIsWishlisted(true);
+        if (data?.message === 'Product added to wishlist') {
+          if (typeof updateWishlistCount === 'function') {
+            updateWishlistCount((wishlistCount || 0) + 1);
+          }
+          toast.success('Added to wishlist!');
+        } else {
+          toast.info('Already in your wishlist!');
+        }
+      }
     } catch (wishErr) {
-      toast.error(wishErr.response?.data?.message || 'Failed to add product to wishlist.');
+      toast.error(wishErr.response?.data?.message || 'Failed to update wishlist.');
+    } finally {
+      setWishlistBusy(false);
     }
   };
 
@@ -740,10 +791,10 @@ export default function ProductDetails() {
     const ratingBg = getRatingColor(review.rating);
     const formattedDate = review.date
       ? new Date(review.date).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        })
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
       : '';
 
     return (
@@ -954,7 +1005,9 @@ export default function ProductDetails() {
                     activeMedia={activeMedia}
                     mainVideoRef={mainVideoRef}
                     productName={product.name}
-                    onWishlistClick={handleAddToWishlist}
+                    onWishlistClick={handleToggleWishlist}
+                    isWishlisted={isWishlisted}
+                    wishlistBusy={wishlistBusy}
                   />
                 </div>
 
@@ -1166,12 +1219,14 @@ export default function ProductDetails() {
                       style={{
                         width: '46px',
                         height: '34px',
+                        padding: 0,
                         border: 'none',
                         borderLeft: '1px solid #E2E8F0',
                         borderRight: '1px solid #E2E8F0',
                         textAlign: 'center',
                         fontWeight: 700,
                         fontSize: '14px',
+                        color: '#0F172A',
                         backgroundColor: '#FFFFFF',
                       }}
                     />
@@ -1240,22 +1295,26 @@ export default function ProductDetails() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <button
                       type="button"
-                      onClick={handleAddToWishlist}
+                      onClick={handleToggleWishlist}
+                      disabled={wishlistBusy}
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#334155',
+                        color: isWishlisted ? '#EF4444' : '#334155',
                         fontSize: '13px',
                         fontWeight: 600,
-                        cursor: 'pointer',
+                        cursor: wishlistBusy ? 'wait' : 'pointer',
                         padding: 0,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '5px',
                       }}
                     >
-                      <i className="las la-heart" style={{ color: '#EF4444', fontSize: '16px' }}></i>
-                      Add to Wishlist
+                      <i
+                        className={isWishlisted ? 'las la-heart' : 'lar la-heart'}
+                        style={{ color: isWishlisted ? '#EF4444' : '#94A3B8', fontSize: '16px' }}
+                      ></i>
+                      {isWishlisted ? 'Wishlisted' : 'Add to Wishlist'}
                     </button>
 
                     <Link
