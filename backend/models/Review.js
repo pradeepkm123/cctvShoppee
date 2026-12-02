@@ -22,6 +22,24 @@ const reviewSchema = new mongoose.Schema({
   date: {
     type: Date,
     default: Date.now
+  },
+  likes: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  dislikes: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  likedBy: {
+    type: [String],
+    default: []
+  },
+  dislikedBy: {
+    type: [String],
+    default: []
   }
 });
 

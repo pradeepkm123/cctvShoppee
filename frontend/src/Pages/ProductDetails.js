@@ -467,7 +467,6 @@ export default function ProductDetails() {
   const [showReviewComposer, setShowReviewComposer] = useState(false);
   const [showAllReviewsModal, setShowAllReviewsModal] = useState(false);
   const [reviewStarFilter, setReviewStarFilter] = useState(0);
-  const [helpfulVotes, setHelpfulVotes] = useState({});
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [dialogAction, setDialogAction] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -668,34 +667,76 @@ export default function ProductDetails() {
     }
   };
 
-  const toggleReviewVote = (reviewKey, direction) => {
-    setHelpfulVotes((prev) => {
-      const cur = prev[reviewKey] || { up: 0, down: 0, choice: null };
-      if (cur.choice === direction) {
+  const getVoterId = () => {
+    if (userId) return String(userId);
+    let guestId = localStorage.getItem('reviewVoterId');
+    if (!guestId) {
+      guestId = `guest_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      localStorage.setItem('reviewVoterId', guestId);
+    }
+    return guestId;
+  };
+
+  const toggleReviewVote = async (review, direction) => {
+    if (!review?._id) return;
+    const voterId = getVoterId();
+    const prevReviews = reviews;
+
+    // Optimistic update
+    setReviews((curr) =>
+      curr.map((item) => {
+        if (item._id !== review._id) return item;
+        const likedSet = new Set(Array.isArray(item.likedBy) ? item.likedBy : []);
+        const dislikedSet = new Set(Array.isArray(item.dislikedBy) ? item.dislikedBy : []);
+        if (direction === 'up') {
+          if (likedSet.has(voterId)) likedSet.delete(voterId);
+          else {
+            likedSet.add(voterId);
+            dislikedSet.delete(voterId);
+          }
+        } else if (dislikedSet.has(voterId)) {
+          dislikedSet.delete(voterId);
+        } else {
+          dislikedSet.add(voterId);
+          likedSet.delete(voterId);
+        }
+        const likedBy = Array.from(likedSet);
+        const dislikedBy = Array.from(dislikedSet);
         return {
-          ...prev,
-          [reviewKey]: {
-            ...cur,
-            [direction]: Math.max(0, cur[direction] - 1),
-            choice: null,
-          },
+          ...item,
+          likedBy,
+          dislikedBy,
+          likes: likedBy.length,
+          dislikes: dislikedBy.length,
         };
+      })
+    );
+
+    try {
+      const { data } = await axios.post(`${API_BASE}/reviews/${review._id}/vote`, {
+        action: direction,
+        voterId,
+      });
+      if (data?.success && data.review) {
+        setReviews((curr) =>
+          curr.map((item) => (item._id === review._id ? data.review : item))
+        );
       }
-      const other = direction === 'up' ? 'down' : 'up';
-      return {
-        ...prev,
-        [reviewKey]: {
-          [direction]: cur[direction] + 1,
-          [other]: cur.choice === other ? Math.max(0, cur[other] - 1) : cur[other],
-          choice: direction,
-        },
-      };
-    });
+    } catch (voteErr) {
+      setReviews(prevReviews);
+      toast.error(voteErr.response?.data?.message || 'Unable to save vote right now.');
+    }
   };
 
   const renderReviewRow = (review, index, totalInList) => {
     const reviewKey = review._id || index;
-    const voteState = helpfulVotes[reviewKey] || { up: 0, down: 0, choice: null };
+    const voterId = getVoterId();
+    const likedList = Array.isArray(review.likedBy) ? review.likedBy : [];
+    const dislikedList = Array.isArray(review.dislikedBy) ? review.dislikedBy : [];
+    const upCount = typeof review.likes === 'number' ? review.likes : likedList.length;
+    const downCount = typeof review.dislikes === 'number' ? review.dislikes : dislikedList.length;
+    const isLiked = likedList.includes(voterId);
+    const isDisliked = dislikedList.includes(voterId);
     const ratingBg = getRatingColor(review.rating);
     const formattedDate = review.date
       ? new Date(review.date).toLocaleDateString('en-IN', {
@@ -769,13 +810,14 @@ export default function ProductDetails() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <button
               type="button"
-              onClick={() => toggleReviewVote(reviewKey, 'up')}
+              onClick={() => toggleReviewVote(review, 'up')}
               style={{
                 border: 'none',
                 background: 'none',
                 padding: 0,
-                color: voteState.choice === 'up' ? '#2874F0' : '#878787',
+                color: isLiked ? '#2874F0' : '#878787',
                 fontSize: '12.5px',
+                fontWeight: isLiked ? 700 : 500,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -783,18 +825,19 @@ export default function ProductDetails() {
               }}
             >
               <i className="las la-thumbs-up" style={{ fontSize: '16px' }}></i>
-              <span>{voteState.up}</span>
+              <span>{upCount}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => toggleReviewVote(reviewKey, 'down')}
+              onClick={() => toggleReviewVote(review, 'down')}
               style={{
                 border: 'none',
                 background: 'none',
                 padding: 0,
-                color: voteState.choice === 'down' ? '#DC2626' : '#878787',
+                color: isDisliked ? '#DC2626' : '#878787',
                 fontSize: '12.5px',
+                fontWeight: isDisliked ? 700 : 500,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -802,7 +845,7 @@ export default function ProductDetails() {
               }}
             >
               <i className="las la-thumbs-down" style={{ fontSize: '16px' }}></i>
-              <span>{voteState.down}</span>
+              <span>{downCount}</span>
             </button>
           </div>
         </div>
@@ -1356,7 +1399,7 @@ export default function ProductDetails() {
               const filteredReviews = reviewStarFilter
                 ? reviews.filter((r) => Math.round(Number(r.rating)) === reviewStarFilter)
                 : reviews;
-              const previewReviews = filteredReviews.slice(0, 3);
+              const previewReviews = filteredReviews.slice(0, 2);
 
               return (
                 <div>
