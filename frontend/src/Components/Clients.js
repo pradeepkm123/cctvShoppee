@@ -10,171 +10,108 @@ function Clients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchClients();
-  }, []);
-
   const fetchClients = async () => {
     try {
       setLoading(true);
       setError(null);
-      
       const response = await fetch(`${API_BASE}/api/clients/store/default`);
       const result = await response.json();
-      
-      console.log('Clients API Response:', result);
-      
-      if (result.success) {
+
+      if (result.success && Array.isArray(result.data)) {
         setClients(result.data);
       } else {
         setError(result.message || 'Failed to load clients');
       }
     } catch (err) {
       console.error('Error fetching clients:', err);
-      setError('Network error: Unable to fetch clients');
+      setError('Unable to fetch brands');
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    fetchClients();
+  }, []);
+
   const getImageUrl = (imagePath) => {
     if (!imagePath) return '';
-    
-    // If it's already a full URL, return as is
-    if (imagePath.startsWith('http')) {
-      return imagePath;
-    }
-    
-    // Remove leading slash if present
+    if (imagePath.startsWith('http')) return imagePath;
     const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-    
-    // Construct full URL
     return `${API_BASE}/${cleanPath}`;
   };
 
   const brandSliderSettings = {
-    dots: true,
-    infinite: true,
+    dots: false,
+    infinite: clients.length > 4,
     speed: 500,
-    slidesToShow: 4,
+    slidesToShow: Math.min(5, Math.max(1, clients.length)),
     slidesToScroll: 1,
-    arrows: true,
-    autoplay: true,
-    autoplaySpeed: 3000,
+    arrows: false,
+    autoplay: clients.length > 4,
+    autoplaySpeed: 2800,
     responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 3,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 600,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 480,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
+      { breakpoint: 1024, settings: { slidesToShow: Math.min(3, Math.max(1, clients.length)) } },
+      { breakpoint: 600, settings: { slidesToShow: Math.min(2, Math.max(1, clients.length)) } },
     ],
   };
 
-  if (loading) {
-    return (
-      <div>
-        <section className="tp-brand-area" style={{ marginBottom: '2%' }}>
-          <div className="container">
-            <div className="row">
-              <div className="col-xl-12">
-                <div className="tp-brand-slider p-relative text-center">
-                  <p>Loading clients...</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div>
-        <section className="tp-brand-area" style={{ marginBottom: '2%' }}>
-          <div className="container">
-            <div className="row">
-              <div className="col-xl-12">
-                <div className="tp-brand-slider p-relative text-center">
-                  <p>Error: {error}</p>
-                  <button onClick={fetchClients}>Retry</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  if (clients.length === 0) {
-    return (
-      <div>
-        <section className="tp-brand-area" style={{ marginBottom: '2%' }}>
-          <div className="container">
-            <div className="row">
-              <div className="col-xl-12">
-                <div className="tp-brand-slider p-relative text-center">
-                  <p>No clients available</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    );
-  }
+  if (loading || error || clients.length === 0) return null;
 
   return (
-    <div>
-      <section className="tp-brand-area" style={{ marginBottom: '2%' }}>
-        <div className="container">
-          <div className="row">
-            <div className="col-xl-12">
-              <div className="tp-brand-slider p-relative">
-                <Slider {...brandSliderSettings}>
-                  {clients.map((client) => (
-                    <div key={client._id} className="tp-brand-item text-center">
-                      <a href={client.websiteUrl} target="_blank" rel="noopener noreferrer">
-                        <img 
-                          src={getImageUrl(client.image)} 
-                          alt={client.altText || client.name}
-                          style={{ 
-                            maxWidth: '150px', 
-                            maxHeight: '80px', 
-                            objectFit: 'contain' 
-                          }}
-                          onError={(e) => {
-                            console.error('Error loading client image:', client.image);
-                            e.target.src = 'https://via.placeholder.com/150x80/cccccc/969696?text=Logo';
-                          }}
-                        />
-                      </a>
-                    </div>
-                  ))}
-                </Slider>
-              </div>
-            </div>
-          </div>
+    <section style={{ padding: '16px 0 42px' }}>
+      <div className="container">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
+          <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0F172A' }}>
+            Trusted Brands &amp; Partners
+          </h4>
         </div>
-      </section>
-    </div>
+
+        <Slider {...brandSliderSettings}>
+          {clients.map((client) => (
+            <div key={client._id} style={{ padding: '0 6px' }}>
+              <a
+                href={client.websiteUrl || '#'}
+                target={client.websiteUrl ? '_blank' : undefined}
+                rel={client.websiteUrl ? 'noopener noreferrer' : undefined}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: '96px',
+                  margin: '0 6px',
+                  padding: '14px 18px',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                <img
+                  src={getImageUrl(client.image)}
+                  alt={client.altText || client.name}
+                  style={{
+                    maxWidth: '140px',
+                    maxHeight: '64px',
+                    objectFit: 'contain',
+                  }}
+                  onError={(e) => {
+                    e.currentTarget.src = 'https://via.placeholder.com/140x64/F8FAFC/64748B?text=Partner';
+                  }}
+                />
+              </a>
+            </div>
+          ))}
+        </Slider>
+      </div>
+    </section>
   );
 }
 
