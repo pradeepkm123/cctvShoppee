@@ -17,7 +17,7 @@ const CarouselArrow = ({ className, onClick, direction }) => (
     style={{
       position: 'absolute',
       top: '50%',
-      [direction === 'prev' ? 'left' : 'right']: direction === 'prev' ? '-16px' : '-14px',
+      [direction === 'prev' ? 'left' : 'right']: direction === 'prev' ? '-20px' : '-16px',
       transform: 'translateY(-50%)',
       zIndex: 6,
       width: '36px',
@@ -72,7 +72,6 @@ function Category() {
     return null;
   }
 
-  const featuredImage = categories.find((c) => c.image)?.image;
   const desktopSlides = Math.min(5, Math.max(1, categories.length - 1)) || 1;
 
   const sliderSettings = {
@@ -102,6 +101,14 @@ function Category() {
         .cctv-cat-scroll-area .slick-prev:before,
         .cctv-cat-scroll-area .slick-next:before {
           display: none;
+        }
+        .cctv-cat-scroll-area .slick-list {
+          margin: -8px -9px;
+          padding: 8px 0;
+        }
+        .cctv-cat-scroll-area .slick-slide > div {
+          padding: 0 9px;
+          box-sizing: border-box;
         }
         .cctv-cat-item-card {
           display: flex;
@@ -248,7 +255,7 @@ function Category() {
               zIndex: 2,
               display: 'flex',
               alignItems: 'stretch',
-              gap: '14px',
+              gap: '20px',
             }}
           >
             {/* Fixed Left Card */}
@@ -256,30 +263,24 @@ function Category() {
               <Link to="/product" className="cctv-all-products-card">
                 <div
                   style={{
-                    width: '82px',
-                    height: '82px',
-                    borderRadius: '20px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    width: '76px',
+                    height: '76px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '8px',
-                    overflow: 'hidden',
+                    position: 'relative',
                   }}
                 >
-                  {featuredImage ? (
-                    <img
-                      src={toImageSrc(featuredImage)}
-                      alt="All CCTV Products"
-                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
+                  <svg width="72" height="72" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path
+                      d="M32 4L10 13V29C10 43.2 19.4 55.9 32 60C44.6 55.9 54 43.2 54 29V13L32 4Z"
+                      fill="rgba(255,255,255,0.16)"
                     />
-                  ) : (
-                    <i className="las la-shield-alt" style={{ fontSize: '40px', color: '#FFFFFF' }}></i>
-                  )}
+                    <rect x="17" y="21" width="30" height="7" rx="3.5" fill="#FFFFFF" />
+                    <path d="M20 28C20 35.732 25.3726 42 32 42C38.6274 42 44 35.732 44 28H20Z" fill="#E2E8F0" />
+                    <circle cx="32" cy="34" r="6" fill="#0F172A" />
+                    <circle cx="32" cy="34" r="2.6" fill="#38BDF8" />
+                  </svg>
                 </div>
 
                 <div style={{ textAlign: 'center' }}>
@@ -323,7 +324,7 @@ function Category() {
                 {categories.map((cat, idx) => {
                   const count = cat.productCount || 0;
                   return (
-                    <div key={cat._id || idx} style={{ padding: '0 7px' }}>
+                    <div key={cat._id || idx}>
                       <Link to={toCategoryUrl(cat)} className="cctv-cat-item-card">
                         <div
                           style={{
