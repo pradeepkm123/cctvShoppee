@@ -259,9 +259,25 @@ const ThumbnailRail = ({
   );
 };
 
+const getRatingColor = (rating) => {
+  const val = Number(rating) || 0;
+  if (val >= 3) return '#388E3C';
+  if (val === 2) return '#FF9F00';
+  return '#FF6161';
+};
+
+const getRatingHeadline = (rating) => {
+  const val = Math.round(Number(rating) || 0);
+  if (val >= 5) return 'Terrific purchase';
+  if (val === 4) return 'Very Good';
+  if (val === 3) return 'Decent product';
+  if (val === 2) return 'Could be better';
+  return 'Unsatisfactory';
+};
+
 const RatingBreakdown = ({ ratingStats }) => {
   const percent = (count, total) => (total ? Math.round((count / total) * 100) : 0);
-  const barColors = { 5: '#16A34A', 4: '#16A34A', 3: '#16A34A', 2: '#F59E0B', 1: '#DC2626' };
+  const barColors = { 5: '#388E3C', 4: '#388E3C', 3: '#388E3C', 2: '#FF9F00', 1: '#FF6161' };
 
   return (
     <div>
@@ -269,11 +285,11 @@ const RatingBreakdown = ({ ratingStats }) => {
         const c = ratingStats.counts[star] || 0;
         const p = percent(c, ratingStats.total);
         return (
-          <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '6px 0' }}>
-            <div style={{ width: '36px', fontSize: '12.5px', fontWeight: 700, color: '#0F172A', textAlign: 'right' }}>
+          <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '5px 0' }}>
+            <div style={{ width: '32px', fontSize: '12px', fontWeight: 600, color: '#212121', textAlign: 'right' }}>
               {star} ★
             </div>
-            <div style={{ flex: 1, height: '7px', backgroundColor: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ flex: 1, height: '5px', backgroundColor: '#F0F0F0', borderRadius: '999px', overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${p}%`,
@@ -283,7 +299,7 @@ const RatingBreakdown = ({ ratingStats }) => {
                 }}
               />
             </div>
-            <div style={{ width: '36px', fontSize: '12px', color: '#64748B', textAlign: 'left' }}>{c}</div>
+            <div style={{ width: '30px', fontSize: '12px', color: '#878787', textAlign: 'right' }}>{c}</div>
           </div>
         );
       })}
@@ -291,71 +307,106 @@ const RatingBreakdown = ({ ratingStats }) => {
   );
 };
 
-const ReviewForm = ({ onSubmit }) => (
-  <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-    <div>
-      <label htmlFor="rating" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-        Your Rating (1 to 5) *
-      </label>
-      <input
-        id="rating"
-        type="number"
-        name="rating"
-        min="1"
-        max="5"
-        defaultValue="5"
-        required
-        className="form-control form-control-sm"
-        style={{ borderRadius: '8px', maxWidth: '140px' }}
-      />
-    </div>
-    <div>
-      <label htmlFor="name" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-        Your Name *
-      </label>
-      <input
-        name="name"
-        id="name"
-        type="text"
-        placeholder="Enter your name"
-        required
-        className="form-control form-control-sm"
-        style={{ borderRadius: '8px' }}
-      />
-    </div>
-    <div>
-      <label htmlFor="comment" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-        Your Review *
-      </label>
-      <textarea
-        id="comment"
-        name="comment"
-        rows="3"
-        placeholder="Share your experience with this CCTV camera..."
-        required
-        className="form-control form-control-sm"
-        style={{ borderRadius: '8px' }}
-      ></textarea>
-    </div>
-    <div>
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#2874F0',
-          color: '#FFFFFF',
-          border: 'none',
-          borderRadius: '8px',
-          padding: '9px 20px',
-          fontSize: '13.5px',
-          fontWeight: 700,
-          cursor: 'pointer',
-        }}
-      >
-        Submit Review
-      </button>
-    </div>
-  </form>
-);
+const STAR_LABELS = {
+  1: 'Very Bad',
+  2: 'Bad',
+  3: 'Good',
+  4: 'Very Good',
+  5: 'Excellent',
+};
+
+const ReviewForm = ({ onSubmit }) => {
+  const [selectedRating, setSelectedRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const displayStar = hoverRating || selectedRating;
+
+  return (
+    <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div>
+        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#212121', marginBottom: '6px' }}>
+          Rate this product *
+        </label>
+        <input type="hidden" name="rating" value={selectedRating} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => setSelectedRating(star)}
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(0)}
+              aria-label={`Rate ${star} star`}
+              style={{
+                border: 'none',
+                background: 'none',
+                padding: '2px',
+                cursor: 'pointer',
+                fontSize: '24px',
+                lineHeight: 1,
+                color: star <= displayStar ? '#FFB400' : '#D1D5DB',
+              }}
+            >
+              ★
+            </button>
+          ))}
+          <span style={{ marginLeft: '8px', fontSize: '13px', fontWeight: 700, color: getRatingColor(displayStar) }}>
+            {STAR_LABELS[displayStar]}
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="name" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#212121', marginBottom: '4px' }}>
+          Your Name *
+        </label>
+        <input
+          name="name"
+          id="name"
+          type="text"
+          placeholder="Enter your name"
+          required
+          className="form-control form-control-sm"
+          style={{ borderRadius: '6px' }}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="comment" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#212121', marginBottom: '4px' }}>
+          Review Description *
+        </label>
+        <textarea
+          id="comment"
+          name="comment"
+          rows="3"
+          placeholder="Description..."
+          required
+          className="form-control form-control-sm"
+          style={{ borderRadius: '6px' }}
+        ></textarea>
+      </div>
+
+      <div>
+        <button
+          type="submit"
+          style={{
+            backgroundColor: '#FB641B',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '4px',
+            padding: '10px 26px',
+            fontSize: '13.5px',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.4px',
+            cursor: 'pointer',
+          }}
+        >
+          Submit
+        </button>
+      </div>
+    </form>
+  );
+};
 
 const LoginDialog = ({ show, onClose, onLogin, action }) =>
   show ? (
@@ -386,6 +437,9 @@ export default function ProductDetails() {
   const [activeMedia, setActiveMedia] = useState(null);
   const [thumbStart, setThumbStart] = useState(0);
   const [activeTab, setActiveTab] = useState('specs');
+  const [showReviewComposer, setShowReviewComposer] = useState(false);
+  const [reviewStarFilter, setReviewStarFilter] = useState(0);
+  const [helpfulVotes, setHelpfulVotes] = useState({});
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [dialogAction, setDialogAction] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -560,6 +614,7 @@ export default function ProductDetails() {
       if (response.status === 201) {
         toast.success('Review submitted successfully!');
         setReviews((prev) => [...prev, response.data]);
+        setShowReviewComposer(false);
         e.target.reset();
       }
     } catch (revErr) {
@@ -1109,89 +1164,290 @@ export default function ProductDetails() {
               </div>
             )}
 
-            {activeTab === 'reviews' && (
-              <div className="row g-4">
-                <div className="col-lg-6">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '14px' }}>
-                    <div
+            {activeTab === 'reviews' && (() => {
+              const filteredReviews = reviewStarFilter
+                ? reviews.filter((r) => Math.round(Number(r.rating)) === reviewStarFilter)
+                : reviews;
+
+              return (
+                <div>
+                  {/* Flipkart Ratings & Reviews Header + Rate Product Button */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      marginBottom: '20px',
+                    }}
+                  >
+                    <h4 style={{ margin: 0, fontSize: '21px', fontWeight: 600, color: '#212121' }}>
+                      Ratings &amp; Reviews
+                    </h4>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowReviewComposer((prev) => !prev)}
                       style={{
-                        backgroundColor: '#16A34A',
-                        color: '#FFFFFF',
-                        padding: '10px 16px',
-                        borderRadius: '10px',
-                        fontSize: '24px',
-                        fontWeight: 800,
+                        backgroundColor: '#FFFFFF',
+                        color: '#212121',
+                        border: '1px solid #E0E0E0',
+                        borderRadius: '4px',
+                        padding: '9px 20px',
+                        fontSize: '13.5px',
+                        fontWeight: 600,
+                        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
+                        cursor: 'pointer',
                       }}
                     >
-                      {ratingStats.total ? ratingStats.average.toFixed(1) : '0.0'} ★
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '15px' }}>
-                        {ratingStats.total} Verified Ratings
+                      {showReviewComposer ? 'Close Review Form' : 'Rate Product'}
+                    </button>
+                  </div>
+
+                  {/* Flipkart Rating Summary Row */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '24px',
+                      paddingBottom: '20px',
+                      borderBottom: '1px solid #F0F0F0',
+                    }}
+                  >
+                    {/* Overall Rating Score */}
+                    <div style={{ minWidth: '135px', textAlign: 'center' }}>
+                      <div style={{ fontSize: '34px', fontWeight: 700, color: '#212121', lineHeight: 1.1 }}>
+                        {ratingStats.total ? ratingStats.average.toFixed(1) : '0.0'}{' '}
+                        <span style={{ fontSize: '26px' }}>★</span>
                       </div>
-                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>
-                        Most users rated {ratingStats.highestStar}★ ({ratingStats.counts[ratingStats.highestStar] || 0})
+                      <div style={{ fontSize: '13px', color: '#878787', marginTop: '6px', lineHeight: 1.35 }}>
+                        {ratingStats.total} {ratingStats.total === 1 ? 'Rating' : 'Ratings'} &amp;
+                        <br />
+                        {reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}
+                      </div>
+                    </div>
+
+                    {/* 5-Star Horizontal Bars */}
+                    <div style={{ flex: '1 1 260px', maxWidth: '340px' }}>
+                      <RatingBreakdown ratingStats={ratingStats} />
+                    </div>
+
+                    {/* Star Filter Pills */}
+                    <div style={{ flex: '1 1 220px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, color: '#878787', marginBottom: '8px' }}>
+                        Filter by rating
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {[0, 5, 4, 3, 2, 1].map((starVal) => {
+                          const active = reviewStarFilter === starVal;
+                          return (
+                            <button
+                              key={starVal}
+                              type="button"
+                              onClick={() => setReviewStarFilter(starVal)}
+                              style={{
+                                border: active ? '1px solid #2874F0' : '1px solid #E2E8F0',
+                                backgroundColor: active ? '#EFF6FF' : '#FFFFFF',
+                                color: active ? '#2874F0' : '#475569',
+                                borderRadius: '999px',
+                                padding: '4px 12px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {starVal === 0 ? `All (${reviews.length})` : `${starVal} ★ (${ratingStats.counts[starVal] || 0})`}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
 
-                  <RatingBreakdown ratingStats={ratingStats} />
+                  {/* Rate Product Composer (Flipkart-style drawer/panel) */}
+                  {showReviewComposer && (
+                    <div
+                      style={{
+                        marginTop: '18px',
+                        padding: '18px 20px',
+                        backgroundColor: '#F9FAFB',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px',
+                        maxWidth: '580px',
+                      }}
+                    >
+                      <h5 style={{ margin: '0 0 12px', fontWeight: 700, fontSize: '16px', color: '#212121' }}>
+                        Write a Review
+                      </h5>
+                      <ReviewForm onSubmit={handleSubmitReview} />
+                    </div>
+                  )}
 
-                  <div style={{ marginTop: '20px', maxHeight: '260px', overflowY: 'auto', paddingRight: '6px' }}>
-                    {reviews.length === 0 ? (
-                      <p style={{ color: '#64748B', fontSize: '13.5px' }}>No customer reviews yet. Be the first to review!</p>
+                  {/* Full-width Flipkart Individual Review Rows */}
+                  <div style={{ marginTop: '8px' }}>
+                    {filteredReviews.length === 0 ? (
+                      <div style={{ padding: '28px 0', color: '#878787', fontSize: '14px' }}>
+                        {reviews.length === 0
+                          ? 'No customer reviews yet. Click "Rate Product" to be the first to review!'
+                          : `No ${reviewStarFilter}★ reviews found.`}
+                      </div>
                     ) : (
-                      reviews.map((review, index) => (
-                        <div
-                          key={index}
-                          style={{
-                            padding: '12px',
-                            borderRadius: '10px',
-                            border: '1px solid #E2E8F0',
-                            backgroundColor: '#F8FAFC',
-                            marginBottom: '10px',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                            <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>{review.name}</strong>
-                            <span
+                      filteredReviews.map((review, index) => {
+                        const reviewKey = review._id || index;
+                        const voteState = helpfulVotes[reviewKey] || { up: 0, down: 0, choice: null };
+                        const ratingBg = getRatingColor(review.rating);
+                        const formattedDate = review.date
+                          ? new Date(review.date).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '';
+
+                        return (
+                          <div
+                            key={reviewKey}
+                            style={{
+                              padding: '18px 4px',
+                              borderBottom: index < filteredReviews.length - 1 ? '1px solid #F0F0F0' : 'none',
+                            }}
+                          >
+                            {/* Line 1: Color-coded Pill + Bold Headline */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px',
+                                  backgroundColor: ratingBg,
+                                  color: '#FFFFFF',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  padding: '2px 7px',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                {review.rating} ★
+                              </span>
+                              <strong style={{ fontSize: '14.5px', color: '#212121' }}>
+                                {getRatingHeadline(review.rating)}
+                              </strong>
+                            </div>
+
+                            {/* Line 2: Review Comment */}
+                            <p
                               style={{
-                                backgroundColor: '#16A34A',
-                                color: '#FFFFFF',
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                padding: '1px 7px',
-                                borderRadius: '4px',
+                                margin: '0 0 12px',
+                                fontSize: '14px',
+                                color: '#212121',
+                                lineHeight: 1.55,
+                                whiteSpace: 'pre-line',
                               }}
                             >
-                              {review.rating} ★
-                            </span>
+                              {review.comment}
+                            </p>
+
+                            {/* Line 3: Certified Buyer Meta + Helpful Votes */}
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: '10px',
+                                fontSize: '12px',
+                                color: '#878787',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                <span style={{ fontWeight: 600, color: '#878787' }}>{review.name}</span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <i className="las la-check-circle" style={{ fontSize: '14px', color: '#878787' }}></i>
+                                  Certified Buyer
+                                </span>
+                                {formattedDate && <span>{formattedDate}</span>}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setHelpfulVotes((prev) => {
+                                      const cur = prev[reviewKey] || { up: 0, down: 0, choice: null };
+                                      if (cur.choice === 'up') {
+                                        return { ...prev, [reviewKey]: { ...cur, up: Math.max(0, cur.up - 1), choice: null } };
+                                      }
+                                      return {
+                                        ...prev,
+                                        [reviewKey]: {
+                                          up: cur.up + 1,
+                                          down: cur.choice === 'down' ? Math.max(0, cur.down - 1) : cur.down,
+                                          choice: 'up',
+                                        },
+                                      };
+                                    })
+                                  }
+                                  style={{
+                                    border: 'none',
+                                    background: 'none',
+                                    padding: 0,
+                                    color: voteState.choice === 'up' ? '#2874F0' : '#878787',
+                                    fontSize: '12.5px',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                  }}
+                                >
+                                  <i className="las la-thumbs-up" style={{ fontSize: '16px' }}></i>
+                                  <span>{voteState.up}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setHelpfulVotes((prev) => {
+                                      const cur = prev[reviewKey] || { up: 0, down: 0, choice: null };
+                                      if (cur.choice === 'down') {
+                                        return { ...prev, [reviewKey]: { ...cur, down: Math.max(0, cur.down - 1), choice: null } };
+                                      }
+                                      return {
+                                        ...prev,
+                                        [reviewKey]: {
+                                          up: cur.choice === 'up' ? Math.max(0, cur.up - 1) : cur.up,
+                                          down: cur.down + 1,
+                                          choice: 'down',
+                                        },
+                                      };
+                                    })
+                                  }
+                                  style={{
+                                    border: 'none',
+                                    background: 'none',
+                                    padding: 0,
+                                    color: voteState.choice === 'down' ? '#DC2626' : '#878787',
+                                    fontSize: '12.5px',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                  }}
+                                >
+                                  <i className="las la-thumbs-down" style={{ fontSize: '16px' }}></i>
+                                  <span>{voteState.down}</span>
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                          <p style={{ margin: '0 0 4px', fontSize: '13px', color: '#334155' }}>{review.comment}</p>
-                          <small style={{ color: '#94A3B8', fontSize: '11.5px' }}>
-                            {review.date ? new Date(review.date).toLocaleDateString() : ''}
-                          </small>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
-
-                <div className="col-lg-6">
-                  <div
-                    style={{
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                      borderRadius: '12px',
-                      padding: '18px',
-                    }}
-                  >
-                    <h5 style={{ margin: '0 0 12px', fontWeight: 700, color: '#0F172A' }}>Review this product</h5>
-                    <ReviewForm onSubmit={handleSubmitReview} />
-                  </div>
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
 
