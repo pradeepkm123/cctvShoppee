@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-import { toast } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
@@ -10,10 +10,8 @@ import '../Pages/ProductDetails.css';
 
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
 const FILE_HOST = 'https://cctvshoppee.onrender.com';
-const specUrl = 'https://cctvshoppee.onrender.com/api';
 const VISIBLE_THUMBS = 5;
 
-// ---- Helpers ----
 const toAbsUrl = (u) => {
   if (!u) return '';
   let s = String(u).trim().replace(/\\/g, '/');
@@ -24,9 +22,8 @@ const toAbsUrl = (u) => {
   return `${FILE_HOST}/${s}`;
 };
 
-// ---- Custom Hooks ----
-const useRatingStats = (reviews) => {
-  return useMemo(() => {
+const useRatingStats = (reviews) =>
+  useMemo(() => {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let sum = 0;
     reviews.forEach((r) => {
@@ -46,43 +43,97 @@ const useRatingStats = (reviews) => {
     }
     return { counts, total, average, highestStar };
   }, [reviews]);
-};
 
-const useProductMedia = (product) => {
-  return useMemo(() => {
+const useProductMedia = (product) =>
+  useMemo(() => {
     if (!product) return { thumbs: [], activeMedia: null };
     const thumbs = [];
     if (product.media?.length) {
-      product.media.forEach((m) => thumbs.push({ type: m.type, url: toAbsUrl(m.file) }));
+      product.media.forEach((m) => thumbs.push({ type: m.type || 'image', url: toAbsUrl(m.file || m) }));
     } else {
       (product.images || []).forEach((u) => thumbs.push({ type: 'image', url: toAbsUrl(u) }));
       (product.videos || []).forEach((u) => thumbs.push({ type: 'video', url: toAbsUrl(u) }));
     }
+    if (thumbs.length === 0 && product.image) {
+      thumbs.push({ type: 'image', url: toAbsUrl(product.image) });
+    }
     const activeMedia = thumbs[0] || null;
     return { thumbs, activeMedia };
   }, [product]);
-};
 
-// ---- Sub-components ----
-const MediaViewer = ({ activeMedia, mainVideoRef, productName }) => (
-  <div className="tp-media-viewer">
+const MediaViewer = ({ activeMedia, mainVideoRef, productName, onWishlistClick }) => (
+  <div
+    style={{
+      position: 'relative',
+      flex: 1,
+      minHeight: '380px',
+      height: '440px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #E2E8F0',
+      borderRadius: '10px',
+      padding: '16px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    }}
+  >
+    <button
+      type="button"
+      onClick={onWishlistClick}
+      aria-label="Add to wishlist"
+      title="Save to Wishlist"
+      style={{
+        position: 'absolute',
+        top: '12px',
+        right: '12px',
+        zIndex: 3,
+        width: '38px',
+        height: '38px',
+        borderRadius: '50%',
+        border: '1px solid #E2E8F0',
+        backgroundColor: '#FFFFFF',
+        color: '#EF4444',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.12)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '19px',
+        cursor: 'pointer',
+      }}
+    >
+      <i className="las la-heart"></i>
+    </button>
+
     {activeMedia?.type === 'image' && (
       <img
         src={activeMedia.url}
         alt={productName}
-        className="tp-media-main"
         draggable="false"
         loading="lazy"
+        style={{
+          maxWidth: '100%',
+          maxHeight: '100%',
+          objectFit: 'contain',
+        }}
+        onError={(e) => {
+          e.currentTarget.src = '/no-image.png';
+        }}
       />
     )}
+
     {activeMedia?.type === 'video' && (
       <video
-        className="tp-media-main"
         src={activeMedia.url}
         ref={mainVideoRef}
         controls
         preload="metadata"
         aria-label="Product video"
+        style={{
+          maxWidth: '100%',
+          maxHeight: '100%',
+          borderRadius: '8px',
+        }}
       />
     )}
   </div>
@@ -94,87 +145,145 @@ const ThumbnailRail = ({
   onThumbClick,
   thumbStart,
   setThumbStart,
-  VISIBLE_THUMBS,
+  visibleCount,
 }) => {
   const canMoveUp = thumbStart > 0;
-  const canMoveDown = thumbs.length > VISIBLE_THUMBS && thumbStart < thumbs.length - VISIBLE_THUMBS;
-  const moveUp = () => setThumbStart((s) => Math.max(0, s - 1));
-  const moveDown = () => setThumbStart((s) => Math.min(Math.max(0, thumbs.length - VISIBLE_THUMBS), s + 1));
+  const canMoveDown = thumbs.length > visibleCount && thumbStart < thumbs.length - visibleCount;
 
   return (
-    <div className="tp-media-thumbs no-scroll">
-      <button
-        type="button"
-        className="tp-thumb-nav tp-thumb-nav-up"
-        onClick={moveUp}
-        disabled={!canMoveUp}
-        aria-label="Previous thumbnails"
-        title="Up"
-      >
-        ▲
-      </button>
-      <div className="tp-thumb-window">
-        {thumbs.slice(thumbStart, thumbStart + VISIBLE_THUMBS).map((m, i) => {
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '68px', flexShrink: 0 }}>
+      {thumbs.length > visibleCount && (
+        <button
+          type="button"
+          onClick={() => setThumbStart((s) => Math.max(0, s - 1))}
+          disabled={!canMoveUp}
+          aria-label="Previous thumbnails"
+          style={{
+            width: '100%',
+            height: '24px',
+            borderRadius: '6px',
+            border: '1px solid #E2E8F0',
+            backgroundColor: '#FFFFFF',
+            color: canMoveUp ? '#0F172A' : '#CBD5E1',
+            fontSize: '11px',
+            cursor: canMoveUp ? 'pointer' : 'not-allowed',
+          }}
+        >
+          ▲
+        </button>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+        {thumbs.slice(thumbStart, thumbStart + visibleCount).map((m, i) => {
           const idx = thumbStart + i;
           const isActive = activeMedia?.url === m.url;
           return (
             <button
               key={`${m.type}-${idx}`}
-              className={`tp-thumb ${isActive ? 'active' : ''}`}
-              onClick={() => onThumbClick(m)}
-              title={m.type === 'image' ? 'Image' : 'Video'}
               type="button"
+              onClick={() => onThumbClick(m)}
               aria-label={m.type === 'image' ? 'Image thumbnail' : 'Video thumbnail'}
+              style={{
+                width: '66px',
+                height: '66px',
+                borderRadius: '8px',
+                border: isActive ? '2px solid #2874F0' : '1px solid #E2E8F0',
+                backgroundColor: '#FFFFFF',
+                padding: '4px',
+                overflow: 'hidden',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                position: 'relative',
+              }}
             >
               {m.type === 'image' ? (
-                <img src={m.url} alt={`thumb-${idx}`} loading="lazy" />
+                <img
+                  src={m.url}
+                  alt={`thumb-${idx}`}
+                  loading="lazy"
+                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                />
               ) : (
-                <div className="tp-thumb-video">
-                  <video src={m.url} muted aria-label="Video thumbnail" />
-                  <span className="tp-thumb-badge" aria-hidden="true">▶</span>
+                <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                  <video
+                    src={m.url}
+                    muted
+                    aria-label="Video thumbnail"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#FFFFFF',
+                      backgroundColor: 'rgba(15,23,42,0.45)',
+                      fontSize: '14px',
+                    }}
+                  >
+                    ▶
+                  </span>
                 </div>
               )}
             </button>
           );
         })}
       </div>
-      <button
-        type="button"
-        className="tp-thumb-nav tp-thumb-nav-down"
-        onClick={moveDown}
-        disabled={!canMoveDown}
-        aria-label="Next thumbnails"
-        title="Down"
-      >
-        ▼
-      </button>
+
+      {thumbs.length > visibleCount && (
+        <button
+          type="button"
+          onClick={() => setThumbStart((s) => Math.min(Math.max(0, thumbs.length - visibleCount), s + 1))}
+          disabled={!canMoveDown}
+          aria-label="Next thumbnails"
+          style={{
+            width: '100%',
+            height: '24px',
+            borderRadius: '6px',
+            border: '1px solid #E2E8F0',
+            backgroundColor: '#FFFFFF',
+            color: canMoveDown ? '#0F172A' : '#CBD5E1',
+            fontSize: '11px',
+            cursor: canMoveDown ? 'pointer' : 'not-allowed',
+          }}
+        >
+          ▼
+        </button>
+      )}
     </div>
   );
 };
 
 const RatingBreakdown = ({ ratingStats }) => {
   const percent = (count, total) => (total ? Math.round((count / total) * 100) : 0);
+  const barColors = { 5: '#16A34A', 4: '#16A34A', 3: '#16A34A', 2: '#F59E0B', 1: '#DC2626' };
+
   return (
-    <div className="rating-breakdown">
+    <div>
       {[5, 4, 3, 2, 1].map((star) => {
         const c = ratingStats.counts[star] || 0;
         const p = percent(c, ratingStats.total);
         return (
-          <div key={star} className="breakdown-row" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 0' }}>
-            <div style={{ width: 40, textAlign: 'right' }}>{star}★</div>
-            <div className="bar-wrap" style={{ flex: 1, height: 10, background: '#eee', borderRadius: 999 }}>
+          <div key={star} style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '6px 0' }}>
+            <div style={{ width: '36px', fontSize: '12.5px', fontWeight: 700, color: '#0F172A', textAlign: 'right' }}>
+              {star} ★
+            </div>
+            <div style={{ flex: 1, height: '7px', backgroundColor: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
               <div
-                className="bar"
                 style={{
                   width: `${p}%`,
                   height: '100%',
-                  borderRadius: 999,
-                  background: '#f59e0b',
+                  borderRadius: '999px',
+                  backgroundColor: barColors[star],
                 }}
-                aria-label={`${p}% of users rated ${star} stars`}
               />
             </div>
-            <div style={{ width: 40, textAlign: 'left' }}>{c}</div>
+            <div style={{ width: '36px', fontSize: '12px', color: '#64748B', textAlign: 'left' }}>{c}</div>
           </div>
         );
       })}
@@ -183,81 +292,91 @@ const RatingBreakdown = ({ ratingStats }) => {
 };
 
 const ReviewForm = ({ onSubmit }) => (
-  <form onSubmit={onSubmit}>
-    <div className="tp-product-details-review-form-rating align-items-center">
-      <p>Your Rating:</p>
-      <div className="tp-product-details-review-form-rating-icon align-items-center">
-        <input
-          type="number"
-          name="rating"
-          min="1"
-          max="5"
-          placeholder="Enter your rating here!"
-          required
-          aria-label="Your rating"
-        />
-      </div>
+  <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div>
+      <label htmlFor="rating" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+        Your Rating (1 to 5) *
+      </label>
+      <input
+        id="rating"
+        type="number"
+        name="rating"
+        min="1"
+        max="5"
+        defaultValue="5"
+        required
+        className="form-control form-control-sm"
+        style={{ borderRadius: '8px', maxWidth: '140px' }}
+      />
     </div>
-    <div className="tp-product-details-review-input-wrapper">
-      <div className="tp-product-details-review-input-box">
-        <div className="tp-product-details-review-input">
-          <input
-            name="name"
-            id="name"
-            type="text"
-            placeholder="Your Name"
-            required
-            aria-label="Your name"
-          />
-        </div>
-        <div className="tp-product-details-review-input-title">
-          <label htmlFor="name">Your Name</label>
-        </div>
-      </div>
-      <div className="tp-product-details-review-input-box">
-        <div className="tp-product-details-review-input">
-          <textarea
-            id="comment"
-            name="comment"
-            placeholder="Write your review here..."
-            required
-            aria-label="Your review"
-          ></textarea>
-        </div>
-        <div className="tp-product-details-review-input-title">
-          <label htmlFor="comment">Your comment</label>
-        </div>
-      </div>
+    <div>
+      <label htmlFor="name" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+        Your Name *
+      </label>
+      <input
+        name="name"
+        id="name"
+        type="text"
+        placeholder="Enter your name"
+        required
+        className="form-control form-control-sm"
+        style={{ borderRadius: '8px' }}
+      />
     </div>
-    <div className="tp-product-details-review-btn-wrapper">
-      <button type="submit" className="tp-product-details-review-btn" aria-label="Submit review">
-        <i className="las la-check"></i> Submit
+    <div>
+      <label htmlFor="comment" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+        Your Review *
+      </label>
+      <textarea
+        id="comment"
+        name="comment"
+        rows="3"
+        placeholder="Share your experience with this CCTV camera..."
+        required
+        className="form-control form-control-sm"
+        style={{ borderRadius: '8px' }}
+      ></textarea>
+    </div>
+    <div>
+      <button
+        type="submit"
+        style={{
+          backgroundColor: '#2874F0',
+          color: '#FFFFFF',
+          border: 'none',
+          borderRadius: '8px',
+          padding: '9px 20px',
+          fontSize: '13.5px',
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+      >
+        Submit Review
       </button>
     </div>
   </form>
 );
 
-const LoginDialog = ({ show, onClose, onLogin, action }) => (
+const LoginDialog = ({ show, onClose, onLogin, action }) =>
   show ? (
     <div className="login-dialog-overlay" role="dialog" aria-modal="true">
       <div className="login-dialog" role="document">
-        <button className="login-dialog-close" onClick={onClose} aria-label="Close dialog">
+        <button type="button" className="login-dialog-close" onClick={onClose} aria-label="Close dialog">
           &times;
         </button>
         <h3>Please Log In</h3>
         <p>
-          You need to log in to {action === 'cart' ? 'add this product to your cart.' : 'add this product to your wishlist.'}
+          You need to log in to{' '}
+          {action === 'cart' ? 'add this product to your cart.' : 'add this product to your wishlist.'}
         </p>
         <div className="dialog-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button onClick={onLogin}>Log In</button>
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" onClick={onLogin}>Log In</button>
         </div>
       </div>
     </div>
-  ) : null
-);
+  ) : null;
 
-// ---- Main Component ----
 export default function ProductDetails() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
@@ -266,6 +385,7 @@ export default function ProductDetails() {
   const [userId, setUserId] = useState(null);
   const [activeMedia, setActiveMedia] = useState(null);
   const [thumbStart, setThumbStart] = useState(0);
+  const [activeTab, setActiveTab] = useState('specs');
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [dialogAction, setDialogAction] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -277,7 +397,6 @@ export default function ProductDetails() {
   const { thumbs } = useProductMedia(product);
   const ratingStats = useRatingStats(reviews);
 
-  // Fetch product and reviews
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -290,32 +409,34 @@ export default function ProductDetails() {
             const payload = JSON.parse(atob(base64));
             setUserId(payload.userId);
             localStorage.setItem('userId', payload.userId);
-          } catch (error) {
-            console.error('Error decoding token:', error);
+          } catch (decodeErr) {
+            console.error('Error decoding token:', decodeErr);
           }
         }
         const [productRes, reviewsRes] = await Promise.all([
           axios.get(`${API_BASE}/products/${id}`),
           axios.get(`${API_BASE}/reviews/${id}`),
         ]);
-        setProduct(productRes.data);
+        const prod = productRes.data;
+        setProduct(prod);
         setReviews(Array.isArray(reviewsRes.data) ? reviewsRes.data : []);
-        if (productRes.data) {
+        if (prod) {
           const firstMedia =
-            (productRes.data.media && productRes.data.media[0]) ||
-            (productRes.data.images && { type: 'image', file: productRes.data.images[0] }) ||
-            (productRes.data.videos && { type: 'video', file: productRes.data.videos[0] }) ||
+            (prod.media && prod.media[0]) ||
+            (prod.images?.length && { type: 'image', file: prod.images[0] }) ||
+            (prod.videos?.length && { type: 'video', file: prod.videos[0] }) ||
+            (prod.image && { type: 'image', file: prod.image }) ||
             null;
           if (firstMedia) {
             const url = toAbsUrl(firstMedia.file || firstMedia);
             const typeGuess =
-              firstMedia.type || (productRes.data.images?.some((x) => toAbsUrl(x) === url) ? 'image' : 'video');
+              firstMedia.type || (prod.images?.some((x) => toAbsUrl(x) === url) ? 'image' : 'video');
             setActiveMedia({ type: typeGuess, url });
           }
         }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-        setError(error.response?.data?.message || 'Failed to load product details.');
+      } catch (fetchErr) {
+        console.error('Error fetching data:', fetchErr);
+        setError(fetchErr.response?.data?.message || 'Failed to load product details.');
       } finally {
         setIsLoading(false);
       }
@@ -323,25 +444,24 @@ export default function ProductDetails() {
     fetchData();
   }, [id]);
 
-  // Auto-play video
   useEffect(() => {
     if (activeMedia?.type === 'video' && mainVideoRef.current) {
       const timer = setTimeout(() => {
         try {
-          mainVideoRef.current.play().catch(() => { });
-        } catch (e) {
-          console.error('Error playing video:', e);
+          mainVideoRef.current.play().catch(() => {});
+        } catch (playErr) {
+          console.error('Error playing video:', playErr);
         }
       }, 50);
       return () => clearTimeout(timer);
     }
   }, [activeMedia]);
 
-  // Handlers
   const isLoggedIn = () => localStorage.getItem('token') !== null;
   const handleQuantityChange = (e) => setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1));
   const handleIncrement = () => setQuantity((q) => q + 1);
   const handleDecrement = () => setQuantity((q) => Math.max(1, q - 1));
+
   const handleAddToCart = async () => {
     if (!isLoggedIn()) {
       setDialogAction('cart');
@@ -357,21 +477,43 @@ export default function ProductDetails() {
       );
       toast.success('Product added to cart!');
       navigate('/cart');
-    } catch (error) {
-      console.error('Error adding to cart:', error);
-      toast.error(error.response?.data?.message || 'Failed to add product to cart.');
+    } catch (cartErr) {
+      toast.error(cartErr.response?.data?.message || 'Failed to add product to cart.');
     }
   };
+
   const handleBuyNow = () => {
     if (!isLoggedIn()) {
-      toast.error('You need to login to buy products.');
+      toast.info('Please log in to buy this product.');
       navigate('/login');
       return;
     }
-    const productWithQuantity = { ...product, quantity };
-    localStorage.setItem('buyNow', JSON.stringify([productWithQuantity]));
-    navigate('/checkout');
+    const subtotal = Number(product?.newPrice || 0) * quantity;
+    const shippingCharges = subtotal >= 500 ? 0 : 100;
+    const discount = subtotal > 1000 ? subtotal * 0.1 : 0;
+    const deliveryCharges = subtotal >= 2000 ? 0 : 100;
+    const packagingFee = 80;
+    const gst = Math.round(subtotal * 0.18);
+    const totalAmount = Math.round(
+      subtotal + shippingCharges + deliveryCharges + packagingFee - discount + gst
+    );
+
+    navigate('/checkout', {
+      state: {
+        cartDetails: {
+          cart: [{ product, quantity }],
+          shippingCharges,
+          deliveryCharges,
+          packagingFee,
+          installationFee: 0,
+          discount,
+          gst,
+          totalAmount,
+        },
+      },
+    });
   };
+
   const handleAddToWishlist = async () => {
     if (!isLoggedIn()) {
       setDialogAction('wishlist');
@@ -379,30 +521,32 @@ export default function ProductDetails() {
       return;
     }
     try {
-      const { data } = await axios.post(`${API_BASE}/wishlist/add`, {
-        userId,
-        productId: id,
-      });
+      const token = localStorage.getItem('token');
+      const { data } = await axios.post(
+        `${API_BASE}/wishlist/add`,
+        { userId, productId: id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       if (data.message === 'Product added to wishlist') toast.success('Product added to wishlist!');
-      else if (data.message === 'Product already in wishlist') toast.info('Product is already in the wishlist!');
-      else toast.error('Unexpected response from server.');
-      navigate('/wishlist');
-    } catch (error) {
-      console.error('Error adding product to wishlist:', error);
-      toast.error(error.response?.data?.message || 'Failed to add product to wishlist.');
+      else if (data.message === 'Product already in wishlist') toast.info('Product is already in your wishlist!');
+      else toast.success('Wishlist updated!');
+    } catch (wishErr) {
+      toast.error(wishErr.response?.data?.message || 'Failed to add product to wishlist.');
     }
   };
-  const handleCompare = () => navigate('/compare');
+
   const handleShareOnWhatsApp = (e) => {
     e.preventDefault();
     const productUrl = window.location.href;
     window.open(`https://wa.me/?text=${encodeURIComponent(`Check out this product: ${productUrl}`)}`, '_blank');
   };
+
   const handleShareOnYouTube = (e) => {
     e.preventDefault();
     const productUrl = window.location.href;
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(`Check out this product: ${productUrl}`)}`, '_blank');
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(productUrl)}`, '_blank');
   };
+
   const handleSubmitReview = async (e) => {
     e.preventDefault();
     const { name, rating, comment } = e.target.elements;
@@ -418,352 +562,682 @@ export default function ProductDetails() {
         setReviews((prev) => [...prev, response.data]);
         e.target.reset();
       }
-    } catch (error) {
-      console.error('Error submitting review:', error);
-      toast.error(error.response?.data?.message || 'Failed to submit review.');
+    } catch (revErr) {
+      toast.error(revErr.response?.data?.message || 'Failed to submit review.');
     }
   };
 
-  // Modal handlers
-  const handleDialogClose = () => {
-    setShowLoginDialog(false);
-    setDialogAction(null);
-  };
-  const handleDialogLogin = () => {
-    setShowLoginDialog(false);
-    navigate('/login');
-  };
+  if (isLoading) {
+    return (
+      <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh' }}>
+        <Navbar />
+        <div style={{ padding: '80px 20px', textAlign: 'center', color: '#64748B' }}>
+          <div className="spinner-border text-primary" role="status"></div>
+          <p style={{ marginTop: '12px' }}>Loading product details...</p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
-  // Render
-  if (isLoading) return <div className="skeleton-loader">Loading...</div>;
-  if (error) return <div className="error-message">{error}</div>;
-  if (!product) return <div>No product found.</div>;
+  if (error || !product) {
+    return (
+      <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh' }}>
+        <Navbar />
+        <div className="container py-5">
+          <div className="alert alert-danger">{error || 'Product not found.'}</div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   const displayCategory = product.category
-    ? (typeof product.category === 'string' ? product.category.toUpperCase() : product.category?.name?.toUpperCase())
-    : 'DEFAULT CATEGORY';
+    ? typeof product.category === 'string'
+      ? product.category.toUpperCase()
+      : product.category?.name?.toUpperCase()
+    : 'CCTV CAMERA';
+
+  const newPrice = Number(product.newPrice ?? 0);
+  const oldPrice = Number(product.oldPrice ?? 0);
+  const discountPct =
+    oldPrice > newPrice ? Math.round(((oldPrice - newPrice) / oldPrice) * 100) : 0;
+
   const specUrl = product.specification ? toAbsUrl(product.specification) : null;
   const brochureUrl = product.brochure ? toAbsUrl(product.brochure) : null;
 
+  const highlightRows = [
+    { label: 'SKU', value: product.sku },
+    { label: 'Category', value: displayCategory },
+    { label: 'Brand', value: product.brand },
+    { label: 'Product Type', value: product.productType },
+    { label: 'Night Vision', value: product.nightVersion },
+    { label: 'Camera Type', value: product.cameraType },
+    { label: 'Mega Pixel', value: product.megaPixel },
+    { label: 'Audio Channel', value: product.audioChannel },
+  ].filter((row) => row.value);
+
   return (
-    <div>
+    <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <style>{`
+        @media (min-width: 992px) {
+          .fk-gallery-sticky {
+            position: sticky;
+            top: 86px;
+          }
+        }
+      `}</style>
       <Navbar />
-      <main>
+      <main style={{ flex: 1, paddingBottom: '36px' }}>
         {/* Breadcrumb */}
-        <section className="breadcrumb__area breadcrumb__style-2 include-bg pt-50 pb-20">
-          <div className="container">
-            <div className="row">
-              <div className="col-xxl-12">
-                <div className="breadcrumb__content p-relative z-index-1">
-                  <div className="breadcrumb__list has-icon">
-                    <span className="breadcrumb-icon"><i className="las la-home"></i></span>
-                    <span><a href="/">Home</a></span>
-                    <span><a href="#!">{displayCategory}</a></span>
-                  </div>
+        <div className="container" style={{ maxWidth: '1360px', paddingTop: '14px', paddingBottom: '10px' }}>
+          <div style={{ fontSize: '12.5px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <Link to="/" style={{ color: '#64748B', textDecoration: 'none' }}>Home</Link>
+            <span>›</span>
+            <Link to={`/product?category=${encodeURIComponent(displayCategory)}`} style={{ color: '#64748B', textDecoration: 'none' }}>
+              {displayCategory}
+            </Link>
+            <span>›</span>
+            <span style={{ color: '#0F172A', fontWeight: 600 }}>{product.name}</span>
+          </div>
+        </div>
+
+        {/* Flipkart Top Product Showcase Card */}
+        <div className="container" style={{ maxWidth: '1360px' }}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)',
+              padding: '22px',
+            }}
+          >
+            <div className="row g-4 align-items-start">
+              {/* LEFT: Sticky Flipkart Gallery + ADD TO CART / BUY NOW */}
+              <div className="col-lg-5 fk-gallery-sticky">
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <ThumbnailRail
+                    thumbs={thumbs}
+                    activeMedia={activeMedia}
+                    onThumbClick={setActiveMedia}
+                    thumbStart={thumbStart}
+                    setThumbStart={setThumbStart}
+                    visibleCount={VISIBLE_THUMBS}
+                  />
+                  <MediaViewer
+                    activeMedia={activeMedia}
+                    mainVideoRef={mainVideoRef}
+                    productName={product.name}
+                    onWishlistClick={handleAddToWishlist}
+                  />
+                </div>
+
+                {/* Flipkart Signature Dual CTAs */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '16px' }}>
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    disabled={product.stock <= 0}
+                    style={{
+                      height: '50px',
+                      border: 'none',
+                      borderRadius: '8px',
+                      backgroundColor: product.stock <= 0 ? '#CBD5E1' : '#FF9F00',
+                      color: '#FFFFFF',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      letterSpacing: '0.4px',
+                      cursor: product.stock <= 0 ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      boxShadow: '0 3px 10px rgba(255, 159, 0, 0.25)',
+                    }}
+                  >
+                    <i className="las la-shopping-cart" style={{ fontSize: '20px' }}></i>
+                    ADD TO CART
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleBuyNow}
+                    disabled={product.stock <= 0}
+                    style={{
+                      height: '50px',
+                      border: 'none',
+                      borderRadius: '8px',
+                      backgroundColor: product.stock <= 0 ? '#94A3B8' : '#FB641B',
+                      color: '#FFFFFF',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      letterSpacing: '0.4px',
+                      cursor: product.stock <= 0 ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      boxShadow: '0 3px 10px rgba(251, 100, 27, 0.25)',
+                    }}
+                  >
+                    <i className="las la-bolt" style={{ fontSize: '20px' }}></i>
+                    BUY NOW
+                  </button>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
 
-        {/* Product top */}
-        <section className="tp-product-details-area">
-          <div className="tp-product-details-top pb-40">
-            <div className="container">
-              <div className="row">
-                {/* LEFT: Thumbs + Viewer */}
-                <div className="col-xl-7 col-lg-6">
-                  <div className="tp-media-wrapper">
-                    <ThumbnailRail
-                      thumbs={thumbs}
-                      activeMedia={activeMedia}
-                      onThumbClick={setActiveMedia}
-                      thumbStart={thumbStart}
-                      setThumbStart={setThumbStart}
-                      VISIBLE_THUMBS={VISIBLE_THUMBS}
+              {/* RIGHT: Flipkart Product Details */}
+              <div className="col-lg-7">
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', marginBottom: '4px' }}>
+                  {displayCategory}
+                </div>
+
+                <h1 style={{ fontSize: '21px', fontWeight: 600, color: '#0F172A', lineHeight: 1.4, margin: '0 0 10px' }}>
+                  {product.name}
+                </h1>
+
+                {/* Rating + Assured + Stock Badges */}
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      backgroundColor: '#16A34A',
+                      color: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                    }}
+                  >
+                    {ratingStats.total ? ratingStats.average.toFixed(1) : '4.5'} ★
+                  </span>
+                  <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B' }}>
+                    {ratingStats.total} Ratings &amp; Reviews
+                  </span>
+
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      backgroundColor: '#EFF6FF',
+                      color: '#2874F0',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      border: '1px solid #BFDBFE',
+                    }}
+                  >
+                    <i className="las la-shield-alt" style={{ fontSize: '14px' }}></i>
+                    CCTV Shoppee Assured
+                  </span>
+
+                  {product.stock <= 0 ? (
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#DC2626', backgroundColor: '#FEF2F2', padding: '3px 9px', borderRadius: '999px' }}>
+                      Out of Stock
+                    </span>
+                  ) : product.stock <= 5 ? (
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#EA580C', backgroundColor: '#FFF7ED', padding: '3px 9px', borderRadius: '999px' }}>
+                      Hurry, Only {product.stock} left!
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#16A34A', backgroundColor: '#ECFDF5', padding: '3px 9px', borderRadius: '999px' }}>
+                      In Stock
+                    </span>
+                  )}
+                </div>
+
+                {/* Special Price Block */}
+                <div style={{ marginBottom: '16px' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#16A34A', marginBottom: '2px' }}>
+                    Special price
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '29px', fontWeight: 800, color: '#0F172A' }}>
+                      ₹{newPrice.toLocaleString('en-IN')}
+                    </span>
+                    {oldPrice > newPrice && (
+                      <span style={{ fontSize: '16px', color: '#94A3B8', textDecoration: 'line-through' }}>
+                        ₹{oldPrice.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    {discountPct > 0 && (
+                      <span style={{ fontSize: '15px', fontWeight: 700, color: '#16A34A' }}>
+                        {discountPct}% off
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Flipkart-Style Available Offers */}
+                <div
+                  style={{
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    padding: '12px 14px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A', marginBottom: '8px' }}>
+                    Available offers
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: '#334155' }}>
+                    {product.offers && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <i className="las la-tag" style={{ color: '#16A34A', fontSize: '16px' }}></i>
+                        <span><strong>Special Offer:</strong> {product.offers}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <i className="las la-tag" style={{ color: '#16A34A', fontSize: '16px' }}></i>
+                      <span>
+                        <strong>SuperCoins:</strong> Earn SuperCoins &amp; redeem up to ₹50 on Checkout
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <i className="las la-tag" style={{ color: '#16A34A', fontSize: '16px' }}></i>
+                      <span>
+                        <strong>Coupons &amp; Personalized Deals:</strong>{' '}
+                        <Link to="/offers" style={{ color: '#2874F0', fontWeight: 600, textDecoration: 'none' }}>
+                          Check My Offers →
+                        </Link>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quantity + Description */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#475569' }}>Quantity:</span>
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '8px',
+                      backgroundColor: '#F8FAFC',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleDecrement}
+                      aria-label="Decrease quantity"
+                      style={{ width: '34px', height: '34px', border: 'none', background: 'transparent', fontWeight: 700, fontSize: '16px', cursor: 'pointer' }}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      value={quantity}
+                      onChange={handleQuantityChange}
+                      aria-label="Product quantity"
+                      style={{
+                        width: '46px',
+                        height: '34px',
+                        border: 'none',
+                        borderLeft: '1px solid #E2E8F0',
+                        borderRight: '1px solid #E2E8F0',
+                        textAlign: 'center',
+                        fontWeight: 700,
+                        fontSize: '14px',
+                        backgroundColor: '#FFFFFF',
+                      }}
                     />
-                    <MediaViewer activeMedia={activeMedia} mainVideoRef={mainVideoRef} productName={product.name} />
+                    <button
+                      type="button"
+                      onClick={handleIncrement}
+                      aria-label="Increase quantity"
+                      style={{ width: '34px', height: '34px', border: 'none', background: 'transparent', fontWeight: 700, fontSize: '16px', cursor: 'pointer' }}
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
 
-                {/* RIGHT: Details */}
-                <div className="col-xl-5 col-lg-6">
-                  <div className="tp-product-details-wrapper">
-                    <div className="tp-product-details-category">
-                      <span>{displayCategory}</span>
+                {product.description && (
+                  <p style={{ fontSize: '14px', color: '#475569', lineHeight: 1.6, marginBottom: '16px' }}>
+                    {product.description}
+                  </p>
+                )}
+
+                {/* Key Highlights & Specifications Table */}
+                {highlightRows.length > 0 && (
+                  <div
+                    style={{
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: '10px 14px',
+                        backgroundColor: '#F8FAFC',
+                        borderBottom: '1px solid #E2E8F0',
+                        fontSize: '14px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                      }}
+                    >
+                      Key Specifications
                     </div>
-                    <h3 className="tp-product-details-title">{product.name}</h3>
-                    <div className="tp-product-details-inventory d-flex align-items-center mb-10">
-                      <div className="tp-product-details-stock mb-10">
-                        {product.stock <= 0 ? (
-                          <span className="inline-flex px-2 text-xs font-medium leading-5 rounded-full text-red-600 bg-red-100">
-                            Out of Stock
-                          </span>
-                        ) : product.stock <= 5 ? (
-                          <span className="inline-flex px-2 text-xs font-medium leading-5 rounded-full text-orange-600 bg-orange-100">
-                            Hurry, Only {product.stock} left!
-                          </span>
-                        ) : (
-                          <span className="inline-flex px-2 text-xs font-medium leading-5 rounded-full text-emerald-600 bg-emerald-100">
-                            In Stock
-                          </span>
-                        )}
+                    <div className="row g-0">
+                      {highlightRows.map((row) => (
+                        <div
+                          key={row.label}
+                          className="col-sm-6"
+                          style={{
+                            padding: '9px 14px',
+                            borderBottom: '1px solid #F1F5F9',
+                            display: 'flex',
+                            gap: '8px',
+                            fontSize: '13px',
+                          }}
+                        >
+                          <span style={{ color: '#64748B', minWidth: '105px' }}>{row.label}</span>
+                          <strong style={{ color: '#0F172A' }}>{row.value}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Share & Actions Row */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', paddingTop: '6px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={handleAddToWishlist}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#334155',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <i className="las la-heart" style={{ color: '#EF4444', fontSize: '16px' }}></i>
+                      Add to Wishlist
+                    </button>
+
+                    <Link
+                      to="/contact"
+                      style={{
+                        color: '#2874F0',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <i className="las la-question-circle" style={{ fontSize: '16px' }}></i>
+                      Ask a question
+                    </Link>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#64748B' }}>
+                    <span>Share:</span>
+                    <a href="#!" onClick={handleShareOnWhatsApp} aria-label="Share on WhatsApp">
+                      <i className="lab la-whatsapp" style={{ fontSize: '23px', color: '#16A34A' }}></i>
+                    </a>
+                    <a href="#!" onClick={handleShareOnYouTube} aria-label="Search on YouTube">
+                      <i className="lab la-youtube" style={{ fontSize: '23px', color: '#DC2626' }}></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Flipkart Tabbed Details & Reviews Card */}
+        <div className="container" style={{ maxWidth: '1360px', marginTop: '14px' }}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)',
+              padding: '20px 24px',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #E2E8F0', marginBottom: '20px', flexWrap: 'wrap' }}>
+              {[
+                { id: 'specs', label: 'Specifications' },
+                { id: 'brochure', label: 'Download Brochure' },
+                { id: 'reviews', label: `Ratings & Reviews (${reviews.length})` },
+              ].map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      borderBottom: active ? '3px solid #2874F0' : '3px solid transparent',
+                      padding: '10px 4px',
+                      fontSize: '15px',
+                      fontWeight: active ? 700 : 600,
+                      color: active ? '#2874F0' : '#475569',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === 'specs' && (
+              <div>
+                {specUrl ? (
+                  <div className="brochure-embed" style={{ height: '650px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+                    <iframe
+                      src={`${specUrl}#toolbar=1`}
+                      width="100%"
+                      height="100%"
+                      style={{ border: 'none' }}
+                      title="Product Specification"
+                      aria-label="Product specification PDF"
+                    />
+                  </div>
+                ) : (
+                  <p style={{ color: '#64748B', margin: 0 }}>No specification PDF uploaded for this product.</p>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'brochure' && (
+              <div
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  padding: '28px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '16px',
+                }}
+              >
+                <div>
+                  <h4 style={{ margin: '0 0 6px', fontWeight: 700, color: '#0F172A' }}>Product Brochure</h4>
+                  <p style={{ margin: 0, color: '#64748B', fontSize: '14px' }}>
+                    Download the official brochure to review complete technical details and features.
+                  </p>
+                </div>
+                {brochureUrl ? (
+                  <a
+                    target="_blank"
+                    href={brochureUrl}
+                    rel="noreferrer"
+                    download
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: '#2874F0',
+                      color: '#FFFFFF',
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <i className="las la-download" style={{ fontSize: '18px' }}></i>
+                    Download Brochure
+                  </a>
+                ) : (
+                  <span style={{ color: '#64748B', fontSize: '13.5px' }}>No brochure uploaded.</span>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'reviews' && (
+              <div className="row g-4">
+                <div className="col-lg-6">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '14px' }}>
+                    <div
+                      style={{
+                        backgroundColor: '#16A34A',
+                        color: '#FFFFFF',
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        fontSize: '24px',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {ratingStats.total ? ratingStats.average.toFixed(1) : '0.0'} ★
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '15px' }}>
+                        {ratingStats.total} Verified Ratings
                       </div>
-                      <div className="tp-product-details-rating-wrapper d-flex align-items-center mb-10" style={{ gap: 10, marginLeft: 12 }}>
-                        <div className="tp-product-details-rating" title={`Most common rating: ${ratingStats.highestStar}★`}>
-                          {Array.from({ length: 5 }, (_, i) => (
-                            <span key={i} aria-hidden="true">
-                              {i < ratingStats.highestStar ? '★' : '☆'}
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>
+                        Most users rated {ratingStats.highestStar}★ ({ratingStats.counts[ratingStats.highestStar] || 0})
+                      </div>
+                    </div>
+                  </div>
+
+                  <RatingBreakdown ratingStats={ratingStats} />
+
+                  <div style={{ marginTop: '20px', maxHeight: '260px', overflowY: 'auto', paddingRight: '6px' }}>
+                    {reviews.length === 0 ? (
+                      <p style={{ color: '#64748B', fontSize: '13.5px' }}>No customer reviews yet. Be the first to review!</p>
+                    ) : (
+                      reviews.map((review, index) => (
+                        <div
+                          key={index}
+                          style={{
+                            padding: '12px',
+                            borderRadius: '10px',
+                            border: '1px solid #E2E8F0',
+                            backgroundColor: '#F8FAFC',
+                            marginBottom: '10px',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                            <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>{review.name}</strong>
+                            <span
+                              style={{
+                                backgroundColor: '#16A34A',
+                                color: '#FFFFFF',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                padding: '1px 7px',
+                                borderRadius: '4px',
+                              }}
+                            >
+                              {review.rating} ★
                             </span>
-                          ))}
+                          </div>
+                          <p style={{ margin: '0 0 4px', fontSize: '13px', color: '#334155' }}>{review.comment}</p>
+                          <small style={{ color: '#94A3B8', fontSize: '11.5px' }}>
+                            {review.date ? new Date(review.date).toLocaleDateString() : ''}
+                          </small>
                         </div>
-                        <div className="tp-product-details-reviews">
-                          <span>({ratingStats.total} Reviews)</span>
-                        </div>
-                      </div>
-                    </div>
-                    <p>{product.description}</p>
-                    <div className="tp-product-details-price-wrapper mb-20">
-                      {product.newPrice != null && (
-                        <span className="tp-product-details-price new-price">₹ {Number(product.newPrice).toLocaleString('en-IN')}</span>
-                      )}
-                      {product.oldPrice != null && (
-                        <span className="tp-product-details-price old-price">₹ {Number(product.oldPrice).toLocaleString('en-IN')}</span>
-                      )}
-                      {product.offers && (
-                        <span className="product-offers">
-                          <i className="las la-gift"></i> {product.offers} offer
-                        </span>
-                      )}
-                    </div>
-                    <div className="tp-product-details-action-wrapper">
-                      <h3 className="tp-product-details-action-title">Quantity</h3>
-                      <div className="qty-box">
-                        <button onClick={handleDecrement} type="button" aria-label="Decrease quantity">−</button>
-                        <input
-                          type="number"
-                          min="1"
-                          value={quantity}
-                          onChange={handleQuantityChange}
-                          aria-label="Product quantity"
-                        />
-                        <button onClick={handleIncrement} type="button" aria-label="Increase quantity">+</button>
-                      </div>
-                      <div className="tp-product-details-action-item-wrapper d-flex align-items-center">
-                        <div className="tp-product-details-add-to-cart mb-15 w-100">
-                          <button className="tp-product-details-add-to-cart-btn w-100" onClick={handleAddToCart} type="button" aria-label="Add to cart">
-                            <i className="las la-shopping-cart" style={{ fontSize: '20px' }}></i> Add To Cart
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="tp-product-details-action-sm">
-                      <button type="button" className="tp-product-details-action-sm-btn" onClick={handleAddToWishlist} aria-label="Add to wishlist">
-                        <i className="las la-heart"></i> Add to Wishlist
-                      </button>
-                      <button type="button" className="tp-product-details-action-sm-btn" aria-label="Ask a question">
-                        <i className="las la-question-circle"></i> Ask a question
-                      </button>
-                    </div>
-                    <div className="tp-product-details-query">
-                      <div className="tp-product-details-query-item d-flex align-items-center">
-                        <span>Product SKU: {product.sku}</span>
-                      </div>
-                      <div className="tp-product-details-query-item d-flex align-items-center">
-                        <span>Category: {displayCategory}</span>
-                      </div>
-                    </div>
-                    <div className="tp-product-details-social">
-                      <span>Share: </span>
-                      <a href="#!" onClick={handleShareOnWhatsApp} aria-label="Share on WhatsApp">
-                        <i className="lab la-whatsapp" style={{ fontSize: '25px', color: 'green' }}></i>
-                      </a>
-                      <a href="#!" onClick={handleShareOnYouTube} aria-label="Share on YouTube">
-                        <i className="lab la-youtube" style={{ fontSize: '25px', color: '#c50000' }}></i>
-                      </a>
-                    </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="col-lg-6">
+                  <div
+                    style={{
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '12px',
+                      padding: '18px',
+                    }}
+                  >
+                    <h5 style={{ margin: '0 0 12px', fontWeight: 700, color: '#0F172A' }}>Review this product</h5>
+                    <ReviewForm onSubmit={handleSubmitReview} />
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
-        </section>
+        </div>
 
-        {/* Bottom Tabs */}
-        <section>
-          <div className="tp-product-details-bottom pb-80">
-            <div className="container">
-              <div className="row">
-                <div className="col-xl-12">
-                  <div className="tp-product-details-tab-nav tp-tab">
-                    <nav>
-                      <div className="nav nav-tabs justify-content-center p-relative tp-product-tab" id="navPresentationTab" role="tablist">
-                        <button className="nav-link" id="nav-description-tab" data-bs-toggle="tab" data-bs-target="#nav-description" type="button" role="tab" aria-controls="nav-description" aria-selected="false">Download Brochure</button>
-                        <button className="nav-link active" id="nav-addInfo-tab" data-bs-toggle="tab" data-bs-target="#nav-addInfo" type="button" role="tab" aria-controls="nav-addInfo" aria-selected="true">Specifications</button>
-                        <button className="nav-link" id="nav-review-tab" data-bs-toggle="tab" data-bs-target="#nav-review" type="button" role="tab" aria-controls="nav-review" aria-selected="false">Reviews ({reviews.length})</button>
-                        <span id="productTabMarker" className="tp-product-details-tab-line"></span>
-                      </div>
-                    </nav>
-                    <div className="tab-content" id="navPresentationTabContent">
-                      {/* Download Brochure */}
-                      <div className="tab-pane fade" id="nav-description" role="tabpanel" aria-labelledby="nav-description-tab">
-                        <div className="tp-product-details-desc-wrapper pt-80">
-                          <div className="row justify-content-center">
-                            <div className="col-xl-10 brochure-box">
-                              <div className="brochure-copy">
-                                <h3>Discover More About Us</h3>
-                                <p>Download our brochure to explore products, services, and pricing in detail.</p>
-                              </div>
-                              {brochureUrl ? (
-                                <a target="_blank" href={brochureUrl} className="download-button-svg" rel="noreferrer" download aria-label="Download brochure">
-                                  <svg className="download-svg" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-                                  </svg>
-                                  <span className="download-text">Download</span>
-                                </a>
-                              ) : (
-                                <p className="muted">No brochure uploaded.</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Specifications */}
-                      <div className="tab-pane fade show active" id="nav-addInfo" role="tabpanel" aria-labelledby="nav-addInfo-tab">
-                        <div className="tp-product-details-additional-info">
-                          <div className="row justify-content-center">
-                            <div className="col-xl-10">
-                              {specUrl ? (
-                                <div className="brochure-embed">
-                                  <iframe
-                                    src="https://cctvshoppee.onrender.com/uploads/1748678409488.pdf#toolbar=1"
-                                    width="100%"
-                                    height="100%"
-                                    style={{ border: 'none' }}
-                                    title="Product Specification"
-                                    aria-label="Product specification PDF"
-                                  />
-                                </div>
-                              ) : (
-                                <p className="muted">No specification PDF uploaded.</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Reviews */}
-                      <div className="tab-pane fade" id="nav-review" role="tabpanel" aria-labelledby="nav-review-tab">
-                        <div className="tp-product-details-review-wrapper pt-60">
-                          <div className="row">
-                            {/* LEFT: Stats + Breakdown */}
-                            <div className="col-lg-6 review-left">
-                              <div className="tp-product-details-review-statics">
-                                <h3 className="tp-product-details-review-title">Rating &amp; Review</h3>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                                  <div style={{ fontSize: 22, fontWeight: 600 }}>
-                                    {ratingStats.total ? ratingStats.average.toFixed(1) : '0.0'}
-                                  </div>
-                                  <div style={{ fontSize: 18 }}>
-                                    {Array.from({ length: 5 }, (_, i) => (
-                                      <span key={i} aria-hidden="true">
-                                        {i < Math.round(ratingStats.average) ? '★' : '☆'}
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <div style={{ color: '#666' }}>({ratingStats.total} ratings)</div>
-                                </div>
-                                <RatingBreakdown ratingStats={ratingStats} />
-                                <div style={{ marginTop: 8, color: '#444' }}>
-                                  Most people rated: <strong>{ratingStats.highestStar}★</strong> ({ratingStats.counts[ratingStats.highestStar] || 0} votes)
-                                </div>
-                                <div className="tp-product-details-review-list pr-110 review-scroll" style={{ marginTop: 20, overflowY: 'scroll', height: '250px' }}>
-                                  {reviews.map((review, index) => (
-                                    <div key={index} className="tp-product-details-review-avater d-flex align-items-start review-item" style={{ marginBottom: '20px' }}>
-                                      <div className="tp-product-details-review-avater-content">
-                                        <div className="tp-product-details-review-avater-rating d-flex align-items-center">
-                                          {Array.from({ length: 5 }, (_, i) => (
-                                            <span key={i} aria-hidden="true">
-                                              {i < review.rating ? '★' : '☆'}
-                                            </span>
-                                          ))}
-                                        </div>
-                                        <h3 className="tp-product-details-review-avater-title">{review.name}</h3>
-                                        <span className="tp-product-details-review-avater-meta">
-                                          {review.date ? new Date(review.date).toLocaleDateString() : ''}
-                                        </span>
-                                        <div className="tp-product-details-review-avater-comment">
-                                          <p>{review.comment}</p>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* RIGHT: Submit form */}
-                            <div className="col-lg-6">
-                              <div className="tp-product-details-review-form">
-                                <h3 className="tp-product-details-review-form-title">Review this product</h3>
-                                <ReviewForm onSubmit={handleSubmitReview} />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Banners Section */}
+        {/* Product Banners */}
         {(product.banner1 || product.banner2) && (
-          <section className="tp-product-banner-area pb-50">
-            <div className="container">
-              <div className="row">
-                {product.banner1 && (
-                  <div className={product.banner2 ? "col-xl-6 col-lg-6 mb-30" : "col-xl-12 mb-30"}>
-                    <div className="tp-product-banner-item">
-                      <img
-                        src={toAbsUrl(product.banner1)}
-                        alt="Product Banner 1"
-                        style={{ width: '100%', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
-                      />
-                    </div>
-                  </div>
-                )}
-                {product.banner2 && (
-                  <div className={product.banner1 ? "col-xl-6 col-lg-6 mb-30" : "col-xl-12 mb-30"}>
-                    <div className="tp-product-banner-item">
-                      <img
-                        src={toAbsUrl(product.banner2)}
-                        alt="Product Banner 2"
-                        style={{ width: '100%', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
+          <div className="container" style={{ maxWidth: '1360px', marginTop: '14px' }}>
+            <div className="row g-3">
+              {product.banner1 && (
+                <div className={product.banner2 ? 'col-lg-6' : 'col-12'}>
+                  <img
+                    src={toAbsUrl(product.banner1)}
+                    alt="Product Highlight 1"
+                    style={{ width: '100%', borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}
+                  />
+                </div>
+              )}
+              {product.banner2 && (
+                <div className={product.banner1 ? 'col-lg-6' : 'col-12'}>
+                  <img
+                    src={toAbsUrl(product.banner2)}
+                    alt="Product Highlight 2"
+                    style={{ width: '100%', borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}
+                  />
+                </div>
+              )}
             </div>
-          </section>
+          </div>
         )}
 
-        {/* Related products */}
+        {/* Related Products */}
         <RelatedProduct productId={id} />
       </main>
 
       <Footer />
+      <ToastContainer />
 
-      {/* Login Dialog */}
       <LoginDialog
         show={showLoginDialog}
-        onClose={handleDialogClose}
-        onLogin={handleDialogLogin}
+        onClose={() => {
+          setShowLoginDialog(false);
+          setDialogAction(null);
+        }}
+        onLogin={() => {
+          setShowLoginDialog(false);
+          navigate('/login');
+        }}
         action={dialogAction}
       />
     </div>
