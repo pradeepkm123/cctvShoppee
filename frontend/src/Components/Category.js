@@ -17,16 +17,16 @@ const CarouselArrow = ({ className, onClick, direction }) => (
     style={{
       position: 'absolute',
       top: '50%',
-      [direction === 'prev' ? 'left' : 'right']: '4px',
+      [direction === 'prev' ? 'left' : 'right']: direction === 'prev' ? '-16px' : '-14px',
       transform: 'translateY(-50%)',
-      zIndex: 5,
-      width: '32px',
-      height: '32px',
+      zIndex: 6,
+      width: '36px',
+      height: '36px',
       borderRadius: '50%',
-      border: '1px solid #CBD5E1',
+      border: '1px solid #E2E8F0',
       backgroundColor: '#FFFFFF',
       color: '#0F172A',
-      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.14)',
+      boxShadow: '0 6px 16px rgba(15, 23, 42, 0.14)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -35,7 +35,7 @@ const CarouselArrow = ({ className, onClick, direction }) => (
   >
     <i
       className={`las la-angle-${direction === 'prev' ? 'left' : 'right'}`}
-      style={{ fontSize: '15px', fontWeight: 700 }}
+      style={{ fontSize: '16px', fontWeight: 700 }}
     ></i>
   </button>
 );
@@ -72,6 +72,7 @@ function Category() {
     return null;
   }
 
+  const featuredImage = categories.find((c) => c.image)?.image;
   const desktopSlides = Math.min(5, Math.max(1, categories.length - 1)) || 1;
 
   const sliderSettings = {
@@ -81,7 +82,7 @@ function Category() {
     slidesToShow: desktopSlides,
     slidesToScroll: 1,
     autoplay: categories.length > 1,
-    autoplaySpeed: 2400,
+    autoplaySpeed: 2600,
     pauseOnHover: true,
     swipeToSlide: true,
     arrows: categories.length > 1,
@@ -90,8 +91,8 @@ function Category() {
     responsive: [
       { breakpoint: 1200, settings: { slidesToShow: Math.min(4, categories.length) } },
       { breakpoint: 992, settings: { slidesToShow: Math.min(3, categories.length) } },
-      { breakpoint: 640, settings: { slidesToShow: Math.min(2, categories.length) } },
-      { breakpoint: 420, settings: { slidesToShow: 1 } },
+      { breakpoint: 700, settings: { slidesToShow: Math.min(2, categories.length) } },
+      { breakpoint: 480, settings: { slidesToShow: 1 } },
     ],
   };
 
@@ -102,171 +103,286 @@ function Category() {
         .cctv-cat-scroll-area .slick-next:before {
           display: none;
         }
-        .cctv-cat-card {
+        .cctv-cat-item-card {
           display: flex;
           flex-direction: column;
           align-items: center;
+          justify-content: space-between;
           text-decoration: none;
-          background-color: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: 12px;
-          padding: 12px 10px;
-          transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
-        }
-        .cctv-cat-card:hover {
-          transform: translateY(-2px);
+          height: 222px;
           background-color: #FFFFFF;
-          border-color: #2874F0;
-          box-shadow: 0 6px 14px rgba(40, 116, 240, 0.12);
+          border: 1px solid #E5EEFF;
+          border-radius: 16px;
+          padding: 16px 12px 16px;
+          box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08), inset 0 -3px 0 #3B82F6;
+          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .cctv-cat-item-card:hover {
+          transform: translateY(-4px);
+          border-color: #93C5FD;
+          box-shadow: 0 12px 24px rgba(37, 99, 235, 0.14), inset 0 -3px 0 #1D4ED8;
+        }
+        .cctv-all-products-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: space-between;
+          text-decoration: none;
+          width: 178px;
+          height: 222px;
+          border-radius: 16px;
+          background: linear-gradient(165deg, #2B82FF 0%, #0047AB 100%);
+          color: #FFFFFF;
+          padding: 16px 14px;
+          box-shadow: 0 10px 24px rgba(0, 71, 171, 0.28);
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .cctv-all-products-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 14px 28px rgba(0, 71, 171, 0.34);
+        }
+        @media (max-width: 575px) {
+          .cctv-all-products-card {
+            width: 146px;
+            padding: 14px 10px;
+          }
         }
       `}</style>
 
       <div className="container" style={{ maxWidth: '1380px' }}>
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '14px',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)',
-            padding: '14px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'linear-gradient(135deg, #F8FBFF 0%, #ECF3FF 100%)',
+            borderRadius: '18px',
+            border: '1px solid #E2ECFF',
+            boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
+            padding: '22px 24px 26px',
           }}
         >
-          {/* Fixed Left Side: All Products Card */}
+          {/* Decorative Soft Blue Circle Glow */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: '-60px',
+              right: '-40px',
+              width: '280px',
+              height: '280px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0) 70%)',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {/* Section Header Row */}
           <div
             style={{
-              flexShrink: 0,
-              paddingRight: '14px',
-              borderRight: '1px solid #E2E8F0',
+              position: 'relative',
+              zIndex: 2,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginBottom: '18px',
             }}
           >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '4px',
+                  height: '26px',
+                  backgroundColor: '#1D4ED8',
+                  borderRadius: '999px',
+                  transform: 'skewX(-14deg)',
+                  marginTop: '3px',
+                  flexShrink: 0,
+                }}
+              />
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '23px',
+                    fontWeight: 800,
+                    color: '#0F172A',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  Shop by <span style={{ color: '#1D4ED8' }}>Category</span>
+                </h3>
+                <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#475569' }}>
+                  Explore our wide range of CCTV &amp; Security Products
+                </p>
+              </div>
+            </div>
+
             <Link
-              to="/product"
+              to="/category"
               style={{
-                display: 'flex',
-                flexDirection: 'column',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                width: '126px',
-                minHeight: '122px',
-                borderRadius: '12px',
-                background: 'linear-gradient(135deg, #2874F0 0%, #1D4ED8 100%)',
+                gap: '6px',
+                background: 'linear-gradient(90deg, #1D4ED8 0%, #0052CC 100%)',
                 color: '#FFFFFF',
-                padding: '12px 10px',
-                boxShadow: '0 6px 16px rgba(40, 116, 240, 0.25)',
-                transition: 'transform 0.18s ease',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                padding: '9px 18px',
+                borderRadius: '999px',
+                textDecoration: 'none',
+                boxShadow: '0 4px 12px rgba(29, 78, 216, 0.25)',
               }}
             >
-              <div
-                style={{
-                  width: '46px',
-                  height: '46px',
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '24px',
-                  marginBottom: '8px',
-                }}
-              >
-                <i className="las la-th-large"></i>
-              </div>
-              <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', textAlign: 'center' }}>
-                All Products
-              </span>
-              <span
-                style={{
-                  marginTop: '3px',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#FED200',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '3px',
-                }}
-              >
-                Shop Grid <i className="las la-arrow-right" style={{ fontSize: '11px' }}></i>
-              </span>
+              <span>View All Categories</span>
+              <i className="las la-arrow-right" style={{ fontSize: '14px' }}></i>
             </Link>
           </div>
 
-          {/* Right Side: Horizontally Scrolling Categories */}
+          {/* Cards Layout: Fixed Left All Products + Scrollable Right Categories */}
           <div
-            className="cctv-cat-scroll-area"
             style={{
-              flex: 1,
-              minWidth: 0,
               position: 'relative',
-              padding: '0 22px',
+              zIndex: 2,
+              display: 'flex',
+              alignItems: 'stretch',
+              gap: '14px',
             }}
           >
-            <Slider {...sliderSettings}>
-              {categories.map((cat, idx) => (
-                <div key={cat._id || idx} style={{ padding: '4px 7px' }}>
-                  <Link to={toCategoryUrl(cat)} className="cctv-cat-card">
-                    <div
-                      style={{
-                        width: '62px',
-                        height: '62px',
-                        borderRadius: '12px',
-                        backgroundColor: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        padding: '6px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: '8px',
-                        overflow: 'hidden',
+            {/* Fixed Left Card */}
+            <div style={{ flexShrink: 0 }}>
+              <Link to="/product" className="cctv-all-products-card">
+                <div
+                  style={{
+                    width: '82px',
+                    height: '82px',
+                    borderRadius: '20px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '8px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {featuredImage ? (
+                    <img
+                      src={toImageSrc(featuredImage)}
+                      alt="All CCTV Products"
+                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
                       }}
-                    >
-                      <img
-                        src={toImageSrc(cat.image)}
-                        alt={cat.name}
-                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                        onError={(e) => {
-                          e.currentTarget.src = '/no-image.png';
-                        }}
-                      />
-                    </div>
-
-                    <span
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                        textAlign: 'center',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        maxWidth: '100%',
-                      }}
-                    >
-                      {cat.name}
-                    </span>
-
-                    <span
-                      style={{
-                        marginTop: '3px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: '#2874F0',
-                        backgroundColor: '#EFF6FF',
-                        borderRadius: '999px',
-                        padding: '1px 8px',
-                      }}
-                    >
-                      {typeof cat.productCount === 'number'
-                        ? `${cat.productCount} ${cat.productCount === 1 ? 'item' : 'items'}`
-                        : 'Explore'}
-                    </span>
-                  </Link>
+                    />
+                  ) : (
+                    <i className="las la-shield-alt" style={{ fontSize: '40px', color: '#FFFFFF' }}></i>
+                  )}
                 </div>
-              ))}
-            </Slider>
+
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.2 }}>
+                    All Products
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.85)', marginTop: '3px', lineHeight: 1.3 }}>
+                    Discover Complete Security Solutions
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    backgroundColor: '#FED200',
+                    color: '#0F172A',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    boxShadow: '0 3px 8px rgba(0, 0, 0, 0.15)',
+                  }}
+                >
+                  Shop Grid <i className="las la-arrow-right" style={{ fontSize: '12px' }}></i>
+                </span>
+              </Link>
+            </div>
+
+            {/* Horizontally Scrolling Right Categories */}
+            <div
+              className="cctv-cat-scroll-area"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                position: 'relative',
+              }}
+            >
+              <Slider {...sliderSettings}>
+                {categories.map((cat, idx) => {
+                  const count = cat.productCount || 0;
+                  return (
+                    <div key={cat._id || idx} style={{ padding: '0 7px' }}>
+                      <Link to={toCategoryUrl(cat)} className="cctv-cat-item-card">
+                        <div
+                          style={{
+                            width: '100%',
+                            height: '116px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '6px',
+                            background: 'radial-gradient(circle, #F1F6FF 0%, rgba(255,255,255,0) 72%)',
+                            borderRadius: '12px',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <img
+                            src={toImageSrc(cat.image)}
+                            alt={cat.name}
+                            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                            onError={(e) => {
+                              e.currentTarget.src = '/no-image.png';
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ textAlign: 'center', width: '100%' }}>
+                          <div
+                            style={{
+                              fontSize: '14.5px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              marginBottom: '6px',
+                            }}
+                          >
+                            {cat.name}
+                          </div>
+
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              color: '#1D4ED8',
+                              backgroundColor: '#EBF3FE',
+                              borderRadius: '999px',
+                              padding: '3px 12px',
+                            }}
+                          >
+                            {count} {count === 1 ? 'Item' : 'Items'}
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
+                  );
+                })}
+              </Slider>
+            </div>
           </div>
         </div>
       </div>
