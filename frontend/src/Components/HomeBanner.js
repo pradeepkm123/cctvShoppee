@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Navigation, Pagination, Keyboard, EffectFade } from 'swiper/modules';
+import {
+  Autoplay,
+  Navigation,
+  Pagination,
+  Keyboard,
+  Parallax,
+  EffectFade,
+} from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
@@ -28,8 +35,8 @@ export default function HomeBanner({ storeId = 'default' }) {
       const response = await fetch(`${API_BASE}/api/slides/store/${storeId}`);
       const result = await response.json();
 
-      if (result.success && Array.isArray(result.data)) {
-        const processedSlides = result.data.map((slide) => ({
+      if (result.success) {
+        const processedSlides = (result.data || []).map((slide) => ({
           ...slide,
           imageUrl: getImageUrl(slide.image),
         }));
@@ -39,7 +46,7 @@ export default function HomeBanner({ storeId = 'default' }) {
       }
     } catch (err) {
       console.error('Error fetching slides:', err);
-      setError('Unable to load promotional slides');
+      setError('Network error: Unable to fetch slides');
     } finally {
       setLoading(false);
     }
@@ -51,115 +58,103 @@ export default function HomeBanner({ storeId = 'default' }) {
 
   if (loading) {
     return (
-      <section style={{ paddingTop: '18px', paddingBottom: '8px' }} aria-label="Featured deals">
-        <div className="container">
+      <div className="container" style={{ maxWidth: '1380px' }}>
+        <section className="hb-wrap" aria-label="Featured deals">
           <div
             style={{
-              height: 'clamp(220px, 28vw, 390px)',
-              borderRadius: '18px',
+              height: 'clamp(200px, 24vw, 350px)',
+              borderRadius: '12px',
               backgroundColor: '#E2E8F0',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#64748B',
               fontSize: '14px',
-              fontWeight: 600,
+              fontWeight: 500,
             }}
           >
-            Loading featured banners...
+            Loading deals banner...
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <section style={{ paddingTop: '18px', paddingBottom: '8px' }} aria-label="Featured deals">
-        <div className="container">
+      <div className="container" style={{ maxWidth: '1380px' }}>
+        <section className="hb-wrap" aria-label="Featured deals">
           <div
             style={{
-              padding: '40px 20px',
-              borderRadius: '18px',
+              padding: '44px 20px',
+              borderRadius: '12px',
               textAlign: 'center',
-              backgroundColor: '#FEF3C7',
+              backgroundColor: '#FFFBEB',
               color: '#92400E',
               border: '1px solid #FDE68A',
             }}
           >
-            <p style={{ marginBottom: '10px', fontWeight: 600 }}>{error}</p>
+            <p style={{ marginBottom: '10px' }}>{error}</p>
             <button
               type="button"
               onClick={fetchSlides}
-              className="btn btn-sm btn-primary"
-              style={{ borderRadius: '8px', fontWeight: 600 }}
+              style={{
+                padding: '7px 16px',
+                backgroundColor: '#2874F0',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
             >
               Retry
             </button>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 
-  if (slides.length === 0) return null;
+  if (slides.length === 0) {
+    return null;
+  }
 
   return (
-    <section style={{ paddingTop: '18px', paddingBottom: '8px' }} aria-label="Featured deals">
-      <div className="container">
-        <div
-          style={{
-            borderRadius: '18px',
-            overflow: 'hidden',
-            boxShadow: '0 8px 26px rgba(15, 23, 42, 0.12)',
-            border: '1px solid #E2E8F0',
-          }}
+    <div className="container" style={{ maxWidth: '1380px' }}>
+      <section className="hb-wrap" aria-label="Featured deals">
+        <Swiper
+          modules={[Autoplay, Navigation, Pagination, Keyboard, Parallax, EffectFade]}
+          className="hb-swiper"
+          slidesPerView={1}
+          loop={slides.length > 1}
+          speed={800}
+          effect="fade"
+          autoplay={{ delay: 3500, disableOnInteraction: false }}
+          pagination={{ clickable: true }}
+          navigation={slides.length > 1}
+          keyboard={{ enabled: true }}
+          parallax
         >
-          <Swiper
-            modules={[Autoplay, Navigation, Pagination, Keyboard, EffectFade]}
-            className="hb-swiper"
-            style={{ height: 'clamp(220px, 28vw, 390px)' }}
-            slidesPerView={1}
-            loop={slides.length > 1}
-            speed={700}
-            effect="fade"
-            autoplay={{ delay: 4000, disableOnInteraction: false }}
-            pagination={{ clickable: true }}
-            navigation={slides.length > 1}
-            keyboard={{ enabled: true }}
-          >
-            {slides.map((s) => (
-              <SwiperSlide key={s._id}>
-                <div
-                  className="hb-slide"
-                  style={{
-                    backgroundColor: s.backgroundColor || '#1E293B',
-                    width: '100%',
-                    height: '100%',
+          {slides.map((s) => (
+            <SwiperSlide key={s._id}>
+              <div className="hb-slide" style={{ backgroundColor: s.backgroundColor || 'transparent' }}>
+                <img
+                  src={s.imageUrl}
+                  loading="lazy"
+                  alt={s.title}
+                  className="hb-bg"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'https://via.placeholder.com/1200x400/2874F0/ffffff?text=CCTV+Shoppee+Deals';
                   }}
-                >
-                  <img
-                    src={s.imageUrl}
-                    loading="lazy"
-                    alt={s.title || 'Featured Offer'}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: 'center',
-                      display: 'block',
-                    }}
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'https://via.placeholder.com/1200x400/484848/FED200?text=CCTV+Shoppee';
-                    }}
-                  />
-                </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </div>
-      </div>
-    </section>
+                />
+                <div className="hb-overlay" />
+              </div>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      </section>
+    </div>
   );
 }

@@ -12,15 +12,28 @@ import Shopnow from '../Components/Shopnow';
 
 function Home() {
   return (
-    <div style={{ backgroundColor: '#F5F7FA', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
-      <main style={{ flex: 1 }}>
-        <HomeBanner />
+      <main style={{ flex: 1, paddingBottom: '28px' }}>
+        {/* Flipkart Top Category Strip */}
         <Category />
-        <ServicesProvider />
+
+        {/* Flipkart Hero Deals Carousel */}
+        <HomeBanner />
+
+        {/* Trending & Top Deals Shelf */}
         <TrendingProducts />
+
+        {/* Dual Promo Banners */}
         <Shopnow />
+
+        {/* Best of CCTV & Electronics Split Showcase */}
         <FilterProduct />
+
+        {/* Service Guarantees */}
+        <ServicesProvider />
+
+        {/* Trusted Brands & Partners */}
         <Clients />
       </main>
       <Footer />

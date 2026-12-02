@@ -3,155 +3,120 @@ import { Link } from 'react-router-dom';
 
 function Shopnow() {
   return (
-    <section style={{ padding: '6px 0 34px' }}>
-      <div className="container">
+    <section style={{ marginTop: '14px' }}>
+      <div className="container" style={{ maxWidth: '1380px' }}>
         <div className="row g-3">
-          {/* Primary Promo Banner */}
+          {/* Left Wide Promo Card */}
           <div className="col-lg-8">
             <div
-              className="p-relative overflow-hidden"
+              className="tp-banner-item tp-banner-height p-relative z-index-1 fix"
               style={{
-                borderRadius: '16px',
+                borderRadius: '12px',
+                overflow: 'hidden',
                 minHeight: '220px',
-                position: 'relative',
-                boxShadow: '0 6px 20px rgba(15, 23, 42, 0.08)',
-                border: '1px solid #E2E8F0',
+                boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
               }}
             >
-              <div
-                className="tp-banner-thumb include-bg transition-3"
-                id="banner1"
-                style={{ position: 'absolute', inset: 0 }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    'linear-gradient(90deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.12) 100%)',
-                }}
-              />
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  padding: '32px 30px',
-                  maxWidth: '420px',
-                }}
-              >
+              <div className="tp-banner-thumb include-bg transition-3" id="banner1"></div>
+              <div className="tp-banner-content" style={{ padding: '28px 30px' }}>
                 <span
                   style={{
                     display: 'inline-block',
                     backgroundColor: '#FED200',
-                    color: '#1E293B',
+                    color: '#0F172A',
                     fontSize: '11px',
                     fontWeight: 800,
                     padding: '3px 10px',
                     borderRadius: '999px',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
                     marginBottom: '10px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.4px',
                   }}
                 >
-                  Complete Surveillance
+                  Mega Surveillance Sale
                 </span>
-                <h3 style={{ margin: '0 0 10px', fontSize: '26px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.25 }}>
-                  Smart CCTV <br /> Security Systems
+                <h3 className="tp-banner-title" style={{ marginBottom: '14px' }}>
+                  <Link to="/product" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    Smart CCTV <br /> Security Systems
+                  </Link>
                 </h3>
-                <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#E2E8F0' }}>
-                  HD, IP &amp; Night-Vision kits built for homes and businesses.
-                </p>
-                <Link
-                  to="/product"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    backgroundColor: '#2874F0',
-                    color: '#FFFFFF',
-                    padding: '9px 18px',
-                    borderRadius: '8px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Shop Now
-                  <i className="las la-arrow-right" style={{ fontSize: '15px' }}></i>
-                </Link>
+                <div className="tp-banner-btn">
+                  <Link
+                    to="/product"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      backgroundColor: '#2874F0',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Shop Now
+                    <i className="las la-arrow-right"></i>
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Secondary Promo Banner */}
+          {/* Right Promo Card */}
           <div className="col-lg-4">
             <div
-              className="p-relative overflow-hidden"
+              className="tp-banner-item tp-banner-item-sm tp-banner-height p-relative z-index-1 fix"
               style={{
-                borderRadius: '16px',
+                borderRadius: '12px',
+                overflow: 'hidden',
                 minHeight: '220px',
-                position: 'relative',
-                boxShadow: '0 6px 20px rgba(15, 23, 42, 0.08)',
-                border: '1px solid #E2E8F0',
+                boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
               }}
             >
-              <div
-                className="tp-banner-thumb include-bg transition-3"
-                id="banner2"
-                style={{ position: 'absolute', inset: 0 }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    'linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.35) 100%)',
-                }}
-              />
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  padding: '32px 26px',
-                }}
-              >
+              <div className="tp-banner-thumb include-bg transition-3" id="banner2"></div>
+              <div className="tp-banner-content" style={{ padding: '28px 26px' }}>
                 <span
                   style={{
                     display: 'inline-block',
-                    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    color: '#FFFFFF',
+                    backgroundColor: '#EFF6FF',
+                    color: '#1D4ED8',
                     fontSize: '11px',
-                    fontWeight: 700,
+                    fontWeight: 800,
                     padding: '3px 10px',
                     borderRadius: '999px',
-                    textTransform: 'uppercase',
                     marginBottom: '10px',
+                    textTransform: 'uppercase',
                   }}
                 >
-                  Color Night Vision
+                  Night Vision Pro
                 </span>
-                <h3 style={{ margin: '0 0 18px', fontSize: '23px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.25 }}>
-                  24/7 Smart <br /> Security Cameras
+                <h3 className="tp-banner-title" style={{ marginBottom: '14px' }}>
+                  <Link to="/product" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    24/7 Smart <br /> Security Cameras
+                  </Link>
                 </h3>
-                <Link
-                  to="/product"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    backgroundColor: '#FED200',
-                    color: '#1E293B',
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Explore Cameras
-                  <i className="las la-arrow-right" style={{ fontSize: '15px' }}></i>
-                </Link>
+                <div className="tp-banner-btn">
+                  <Link
+                    to="/product"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      backgroundColor: '#0F172A',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Explore
+                    <i className="las la-arrow-right"></i>
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

@@ -1,69 +1,77 @@
 import React from 'react';
 
-const HIGHLIGHTS = [
+const SERVICE_ITEMS = [
   {
     icon: 'las la-shipping-fast',
     title: 'Free Delivery',
-    subtitle: 'Free shipping on orders over ₹500',
+    subtitle: 'Free shipping on orders ₹500+',
+    color: '#2874F0',
+    bg: '#EFF6FF',
   },
   {
     icon: 'las la-undo-alt',
-    title: 'Easy Returns',
-    subtitle: 'Hassle-free replacement guarantee',
+    title: 'Easy Return & Refund',
+    subtitle: 'Hassle-free replacement policy',
+    color: '#16A34A',
+    bg: '#ECFDF5',
   },
   {
-    icon: 'las la-tags',
-    title: 'Coupons & SuperCoins',
-    subtitle: 'Extra savings on every CCTV order',
+    icon: 'las la-coins',
+    title: 'SuperCoins & Coupons',
+    subtitle: 'Earn rewards & save on every order',
+    color: '#D97706',
+    bg: '#FFFBEB',
   },
   {
     icon: 'las la-headset',
-    title: '24/7 Expert Support',
-    subtitle: 'Call +91 7418667333 anytime',
+    title: '24/7 Support',
+    subtitle: 'Dedicated CCTV technical help',
+    color: '#7C3AED',
+    bg: '#F5F3FF',
   },
 ];
 
 function ServicesProvider() {
   return (
-    <section style={{ padding: '18px 0 24px' }}>
-      <div className="container">
+    <section style={{ marginTop: '14px' }}>
+      <div className="container" style={{ maxWidth: '1380px' }}>
         <div className="row g-3">
-          {HIGHLIGHTS.map((item) => (
+          {SERVICE_ITEMS.map((item) => (
             <div className="col-lg-3 col-sm-6" key={item.title}>
               <div
                 style={{
                   backgroundColor: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '14px',
+                  borderRadius: '12px',
                   padding: '16px 18px',
+                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                  border: '1px solid #E2E8F0',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '14px',
                   height: '100%',
-                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 }}
               >
                 <div
                   style={{
-                    width: '44px',
-                    height: '44px',
+                    width: '46px',
+                    height: '46px',
                     borderRadius: '12px',
-                    backgroundColor: '#EFF6FF',
-                    color: '#2874F0',
+                    backgroundColor: item.bg,
+                    color: item.color,
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '23px',
+                    fontSize: '24px',
                     flexShrink: 0,
                   }}
                 >
                   <i className={item.icon}></i>
                 </div>
                 <div>
-                  <h5 style={{ margin: '0 0 2px', fontSize: '14.5px', fontWeight: 700, color: '#0F172A' }}>
+                  <h6 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#0F172A' }}>
                     {item.title}
-                  </h5>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#64748B', lineHeight: 1.35 }}>
+                  </h6>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748B' }}>
                     {item.subtitle}
                   </p>
                 </div>
