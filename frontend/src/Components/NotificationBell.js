@@ -44,7 +44,7 @@ const NotificationBell = () => {
         <i className="las la-bell"></i>
         {unreadCount > 0 && (
           <span className="tp-header-action-badge" style={{ backgroundColor: '#EF4444' }}>
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount}
           </span>
         )}
       </button>

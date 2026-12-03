@@ -37,7 +37,7 @@ const ClientArrow = ({ className, onClick, direction }) => (
   </button>
 );
 
-function Clients() {
+function Clients({ noContainer = false, maxWidth = '1380px' }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -129,13 +129,14 @@ function Clients() {
           box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
         }
       `}</style>
-      <div className="container" style={{ maxWidth: '1380px' }}>
+      <div className={noContainer ? '' : 'container'} style={noContainer ? { width: '100%' } : { maxWidth }}>
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: '12px',
-            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
-            padding: '18px 26px',
+            border: '1px solid #E2E8F0',
+            borderRadius: '16px',
+            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+            padding: '22px 26px',
           }}
         >
           <div style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

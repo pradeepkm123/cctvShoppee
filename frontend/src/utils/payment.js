@@ -2,7 +2,9 @@
 import axios from 'axios';
 import { toast } from 'react-toastify';
 
-const API_BASE = 'https://cctvshoppee.onrender.com/api';
+const API_BASE = process.env.REACT_APP_API_BASE
+  ? `${process.env.REACT_APP_API_BASE}/api`
+  : 'https://cctvshoppee.onrender.com/api';
 
 /**
  * Dynamically load Razorpay SDK script
@@ -73,7 +75,7 @@ export const initiateRazorpayPayment = async ({
 
     // Step 2: Configure Razorpay Checkout options
     const options = {
-      key: data.key,
+      key: data.key || process.env.REACT_APP_RAZORPAY_KEY_ID,
       amount: data.amount,
       currency: data.currency || 'INR',
       name: 'CCTV SHOPPEE',
@@ -145,10 +147,30 @@ export const initiateRazorpayPayment = async ({
 
     const razorpayInstance = new window.Razorpay(options);
 
-    razorpayInstance.on('payment.failed', function (failResponse) {
+    razorpayInstance.on('payment.failed', async function (failResponse) {
       console.error('Razorpay payment failed:', failResponse.error);
       const desc = failResponse.error?.description || 'Payment was declined by bank.';
       toast.error(`Payment Failed: ${desc}`);
+
+      try {
+        await axios.post(
+          `${API_BASE}/payments/failure`,
+          {
+            razorpay_order_id: failResponse.error?.metadata?.order_id || data.razorpayOrderId,
+            razorpay_payment_id: failResponse.error?.metadata?.payment_id || null,
+            error_code: failResponse.error?.code || null,
+            error_description: desc,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+      } catch (recordErr) {
+        console.error('Failed to record payment failure:', recordErr);
+      }
+
       if (onFailure) onFailure(failResponse.error);
     });
 

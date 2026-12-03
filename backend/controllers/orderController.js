@@ -700,7 +700,7 @@
 //       data = req.body;
 //     }
 
-//     const { reason, issueDescription, refundChoice } = data;
+//     const { reason, issueDescription, refundChoice, refundBankDetails } = data;
 //     console.log("🟢 Parsed Return Data:", data);
 
 //     if (!reason || !issueDescription || !refundChoice) {
@@ -1198,6 +1198,8 @@
 
 
 const Order = require("../models/Order");
+const Payment = require("../models/Payment");
+const razorpay = require("../config/razorpay");
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const { createNotification } = require("./notificationController");
@@ -1738,6 +1740,93 @@ exports.handlePayment = async (req, res) => {
   }
 };
 
+const syncPaymentRefund = async (orderId, refundAmount, reason = "Order refunded", bankDetails = null) => {
+  try {
+    const payment = await Payment.findOne({
+      orderId,
+      status: { $in: ["CAPTURED", "AUTHORIZED"] },
+    }).sort({ createdAt: -1 });
+
+    if (!payment) return null;
+
+    const refundAmountInPaise = refundAmount
+      ? Math.round(Number(refundAmount) * 100)
+      : payment.amount;
+
+    let liveRefund = null;
+    let rzpErrorMsg = null;
+
+    if (payment.razorpayPaymentId && !payment.refundId) {
+      try {
+        const notes = {
+          reason: String(reason).slice(0, 200),
+          orderId: String(orderId),
+        };
+        if (bankDetails?.accountNumber) {
+          notes.refundAccountHolder = String(bankDetails.accountHolderName || "").slice(0, 60);
+          notes.refundAccountLast4 = String(bankDetails.accountNumber).slice(-4);
+          notes.refundIfsc = String(bankDetails.ifscCode || "").toUpperCase();
+          if (bankDetails.bankName) notes.refundBankName = String(bankDetails.bankName).slice(0, 60);
+        }
+
+        liveRefund = await razorpay.payments.refund(payment.razorpayPaymentId, {
+          amount: refundAmountInPaise,
+          speed: "normal",
+          notes,
+        });
+        payment.refundId = liveRefund.id;
+      } catch (rzpErr) {
+        rzpErrorMsg = rzpErr?.error?.description || rzpErr.message;
+        console.warn("[Razorpay] Refund sync warning:", rzpErrorMsg);
+      }
+    }
+
+    const isFullRefund = refundAmountInPaise >= Number(payment.amount || 0);
+    payment.status = isFullRefund ? "REFUNDED" : "PARTIALLY_REFUNDED";
+    if (liveRefund?.status === "processed") {
+      payment.refundStatus = "PROCESSED";
+    } else if (liveRefund?.status === "failed") {
+      payment.refundStatus = "FAILED";
+    } else if (liveRefund?.status === "pending") {
+      payment.refundStatus = "PENDING";
+    } else if (!payment.refundId && rzpErrorMsg) {
+      payment.refundStatus = "PENDING";
+    } else {
+      payment.refundStatus = payment.refundStatus && payment.refundStatus !== "NONE" ? payment.refundStatus : "PROCESSED";
+    }
+    payment.refundAmount = refundAmountInPaise / 100;
+    await payment.save();
+
+    if (liveRefund?.id) {
+      await Order.updateOne(
+        { _id: orderId },
+        {
+          $push: {
+            timeline: {
+              status: "Refund Initiated",
+              description: `Razorpay refund ${liveRefund.id} initiated for ₹${payment.refundAmount}${bankDetails?.accountNumber ? ` (Bank A/C ••••${String(bankDetails.accountNumber).slice(-4)}, IFSC: ${bankDetails.ifscCode})` : ""}`,
+              timestamp: new Date(),
+              color: "#2563EB",
+              user: "Razorpay Gateway",
+            },
+          },
+        }
+      );
+    }
+
+    return {
+      refundId: payment.refundId,
+      refundStatus: payment.refundStatus,
+      razorpayStatus: liveRefund?.status || null,
+      amount: payment.refundAmount,
+      error: rzpErrorMsg,
+    };
+  } catch (err) {
+    console.error("[Payment] syncPaymentRefund error:", err.message);
+    return null;
+  }
+};
+
 // ✅ Process refund
 exports.processRefund = async (req, res) => {
   try {
@@ -1772,6 +1861,9 @@ exports.processRefund = async (req, res) => {
       },
       { new: true }
     );
+
+    // ✅ Sync Payment record & Razorpay refund
+    await syncPaymentRefund(orderId, refundAmount || order.totalAmount, refundReason || "Admin refund");
 
     // ✅ Send Refund Notification
     await createNotification(
@@ -1895,33 +1987,54 @@ exports.cancelOrder = async (req, res) => {
     }
 
     // Update order
-    const updatedOrder = await Order.findByIdAndUpdate(
-      orderId,
-      {
-        status: "Cancelled",
-        paymentStatus: order.paymentStatus === "Paid" ? "Refunded" : "Cancelled",
-        cancellation: {
-          reason,
-          otherReason: reason === "Other" ? otherReason : "",
-          additionalComments,
-          cancelledAt: new Date(),
-          cancelledBy: "Customer",
-        },
-        $push: {
-          timeline: {
-            status: "Cancelled",
-            description: `Order cancelled by customer. Reason: ${reason}${otherReason ? " - " + otherReason : ""
-              }`,
-            timestamp: new Date(),
-            color: "#EF4444",
-            user: "Customer",
-          },
+    const bankDetails = req.body?.refundBankDetails;
+    const cancelUpdate = {
+      status: "Cancelled",
+      paymentStatus: order.paymentStatus === "Paid" ? "Refunded" : "Cancelled",
+      cancellation: {
+        reason,
+        otherReason: reason === "Other" ? otherReason : "",
+        additionalComments,
+        cancelledAt: new Date(),
+        cancelledBy: "Customer",
+      },
+      $push: {
+        timeline: {
+          status: "Cancelled",
+          description: `Order cancelled by customer. Reason: ${reason}${otherReason ? " - " + otherReason : ""
+            }`,
+          timestamp: new Date(),
+          color: "#EF4444",
+          user: "Customer",
         },
       },
+    };
+    if (order.paymentStatus === "Paid" && bankDetails?.accountNumber) {
+      cancelUpdate.refundBankDetails = {
+        accountHolderName: String(bankDetails.accountHolderName || "").trim(),
+        accountNumber: String(bankDetails.accountNumber || "").trim(),
+        ifscCode: String(bankDetails.ifscCode || "").trim().toUpperCase(),
+        bankName: String(bankDetails.bankName || "").trim(),
+      };
+    }
+
+    const updatedOrder = await Order.findByIdAndUpdate(
+      orderId,
+      cancelUpdate,
       { new: true, session }
     );
 
     await session.commitTransaction();
+
+    let refundResult = null;
+    if (order.paymentStatus === "Paid") {
+      refundResult = await syncPaymentRefund(
+        orderId,
+        order.totalAmount,
+        `Order cancelled: ${reason}`,
+        cancelUpdate.refundBankDetails || order.refundBankDetails || null
+      );
+    }
 
     // Send notification to user
     await createNotification(
@@ -1940,6 +2053,7 @@ exports.cancelOrder = async (req, res) => {
       success: true,
       message: "Order cancelled successfully",
       order: updatedOrder,
+      refund: refundResult,
     });
   } catch (error) {
     await session.abortTransaction();
@@ -1971,7 +2085,7 @@ exports.requestReturnOrder = async (req, res) => {
       data = req.body;
     }
 
-    const { reason, issueDescription, refundChoice } = data;
+    const { reason, issueDescription, refundChoice, refundBankDetails } = data;
     console.log("🟢 Parsed Return Data:", data);
 
     if (!reason || !issueDescription || !refundChoice) {
@@ -1999,6 +2113,14 @@ exports.requestReturnOrder = async (req, res) => {
       returnStatus: "Pending",
       requestedAt: new Date(),
     };
+    if (refundChoice === "refund" && refundBankDetails?.accountNumber) {
+      order.refundBankDetails = {
+        accountHolderName: String(refundBankDetails.accountHolderName || "").trim(),
+        accountNumber: String(refundBankDetails.accountNumber || "").trim(),
+        ifscCode: String(refundBankDetails.ifscCode || "").trim().toUpperCase(),
+        bankName: String(refundBankDetails.bankName || "").trim(),
+      };
+    }
 
     order.timeline.push({
       status: "Return Requested",
@@ -2136,6 +2258,15 @@ exports.updateReturnStatus = async (req, res) => {
       },
       { new: true }
     );
+
+    if (returnStatus === "Completed") {
+      await syncPaymentRefund(
+        orderId,
+        order.totalAmount,
+        `Return completed${adminNotes ? `: ${adminNotes}` : ""}`,
+        order.refundBankDetails || null
+      );
+    }
 
     // Send notification to user
     await createNotification(

@@ -1,6 +1,42 @@
 // export default PaymentsTransactions;
-import React, { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle, Clock, XCircle, Download, Search, Filter, Smartphone, DollarSign, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { CreditCard, CheckCircle, Clock, XCircle, RotateCcw, Download, Search, Filter, Smartphone, DollarSign, RefreshCw } from 'lucide-react';
+
+const API_BASE = process.env.REACT_APP_API_BASE
+  ? `${process.env.REACT_APP_API_BASE}/api`
+  : 'https://cctvshoppee.onrender.com/api';
+
+const mapPaymentRecordStatus = (status) => {
+  const s = String(status || '').toUpperCase();
+  if (s === 'CAPTURED') return 'Success';
+  if (s === 'FAILED') return 'Failed';
+  if (s === 'REFUNDED' || s === 'PARTIALLY_REFUNDED') return 'Refunded';
+  return 'Pending';
+};
+
+const mapOrderPaymentStatus = (order) => {
+  const pStatus = String(order.paymentStatus || '').toLowerCase();
+  if (pStatus === 'paid') return 'Success';
+  if (pStatus === 'failed') return 'Failed';
+  if (pStatus === 'refunded') return 'Refunded';
+  if (pStatus === 'cancelled') return 'Cancelled';
+  if (pStatus === 'authorized' || pStatus === 'pending') return 'Pending';
+
+  const oStatus = String(order.status || '').toLowerCase();
+  if (oStatus.includes('completed') || oStatus.includes('delivered') || oStatus.includes('success')) {
+    return 'Success';
+  }
+  if (oStatus.includes('failed') || oStatus.includes('declined')) {
+    return 'Failed';
+  }
+  if (oStatus.includes('cancelled')) {
+    return 'Cancelled';
+  }
+  if (oStatus.includes('refund') || oStatus.includes('return')) {
+    return 'Refunded';
+  }
+  return 'Pending';
+};
 
 const PaymentsTransactions = () => {
   const [activeTab, setActiveTab] = useState('All Payments');
@@ -8,53 +44,99 @@ const PaymentsTransactions = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [paymentsData, setPaymentsData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const itemsPerPage = 6;
 
-  useEffect(() => {
-    const fetchPaymentsData = async () => {
-      try {
-        setLoading(true);
-        
-        // Fetch orders using public endpoint
-        const ordersResponse = await fetch('https://cctvshoppee.onrender.com/api/orders/public');
+  const fetchPaymentsData = useCallback(async (isBackground = false) => {
+    try {
+      if (!isBackground) setLoading(true);
+      else setRefreshing(true);
+
+      const token = localStorage.getItem('token');
+      let mapped = null;
+
+      if (token && token !== 'undefined') {
+        try {
+          const payRes = await fetch(`${API_BASE}/payments/admin/all?limit=200`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (payRes.ok) {
+            const payJson = await payRes.json();
+            const records = Array.isArray(payJson.payments) ? payJson.payments : [];
+            if (records.length > 0) {
+              mapped = records.map((p) => {
+                const orderObj = p.orderId || {};
+                const userObj = p.userId || {};
+                const createdAt = new Date(p.createdAt || orderObj.createdAt || Date.now());
+                const customerName =
+                  userObj.name ||
+                  `${userObj.firstName || ''} ${userObj.lastName || ''}`.trim() ||
+                  orderObj.shippingAddress?.fullName ||
+                  'Unknown Customer';
+
+                const orderPaymentStatus = String(orderObj.paymentStatus || '').toLowerCase();
+                const orderStatus = String(orderObj.status || '').toLowerCase();
+                const mappedStatus =
+                  orderPaymentStatus === 'refunded' || orderStatus.includes('return completed')
+                    ? 'Refunded'
+                    : p.status === 'FAILED' || orderPaymentStatus === 'failed'
+                      ? 'Failed'
+                      : (orderPaymentStatus === 'cancelled' || orderStatus === 'cancelled') && p.status !== 'CAPTURED'
+                        ? 'Cancelled'
+                        : mapPaymentRecordStatus(p.status);
+
+                return {
+                  id: p.razorpayPaymentId || p.razorpayOrderId || `PAY-${String(p._id).slice(-6)}`,
+                  orderId: `#${orderObj.orderNumber || orderObj._id || 'N/A'}`,
+                  rawOrderId: orderObj._id || null,
+                  customer: customerName,
+                  amount: Number(p.amount || 0) / 100,
+                  method: (p.method || orderObj.paymentMethod || 'Razorpay').toUpperCase(),
+                  status: mappedStatus,
+                  rawStatus: p.status,
+                  errorReason: p.errorReason || null,
+                  date: createdAt.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                  originalOrder: orderObj,
+                };
+              });
+            }
+          }
+        } catch (err) {
+          console.warn('Admin payments endpoint unavailable, falling back to orders:', err.message);
+        }
+      }
+
+      if (!mapped) {
+        const ordersResponse = await fetch(`${API_BASE}/orders/public`);
         if (!ordersResponse.ok) {
           throw new Error(`Orders API error: ${ordersResponse.status}`);
         }
         const ordersData = await ordersResponse.json();
         const orders = ordersData.orders || ordersData || [];
 
-        // Process orders into payment data
-        const processedPayments = orders.map(order => {
+        mapped = orders.map((order) => {
           const orderDate = new Date(order.createdAt || order.orderDate || order.date);
           const amount = parseFloat(order.totalAmount || order.amount || 0);
-          const status = (order.status || '').toLowerCase();
-          
-          // Determine payment status based on order status
-          let paymentStatus = 'Pending';
-          let paymentMethod = order.paymentMethod || 'Card';
-          
-          if (status.includes('completed') || status.includes('delivered') || status.includes('success')) {
-            paymentStatus = 'Success';
-          } else if (status.includes('failed') || status.includes('cancelled') || status.includes('declined')) {
-            paymentStatus = 'Failed';
-          } else if (status.includes('pending') || status.includes('processing')) {
-            paymentStatus = 'Pending';
-          }
-
-          // Determine payment method
-          if (order.paymentMethod) {
-            paymentMethod = order.paymentMethod;
-          } else if (order.paymentType) {
-            paymentMethod = order.paymentType;
-          } else if (amount === 0) {
-            paymentMethod = 'COD';
-          }
+          const paymentStatus = mapOrderPaymentStatus(order);
+          const paymentMethod = order.paymentMethod || order.paymentType || (amount === 0 ? 'COD' : 'Card');
 
           return {
             id: `PAY-${(order.orderNumber || order._id || '').toString().slice(-4)}`,
             orderId: `#${order.orderNumber || order._id || 'ORD-' + Math.random().toString(36).substr(2, 6)}`,
-            customer: order.user?.name || order.customerName || `${order.userId?.firstName || ''} ${order.userId?.lastName || ''}`.trim() || 'Unknown Customer',
-            amount: amount,
+            rawOrderId: order._id || null,
+            customer:
+              order.user?.name ||
+              order.customerName ||
+              `${order.userId?.firstName || ''} ${order.userId?.lastName || ''}`.trim() ||
+              order.shippingAddress?.fullName ||
+              'Unknown Customer',
+            amount,
             method: paymentMethod,
             status: paymentStatus,
             date: orderDate.toLocaleString('en-US', {
@@ -62,38 +144,53 @@ const PaymentsTransactions = () => {
               month: '2-digit',
               day: '2-digit',
               hour: '2-digit',
-              minute: '2-digit'
+              minute: '2-digit',
             }),
-            originalOrder: order
+            originalOrder: order,
           };
         });
-
-        setPaymentsData(processedPayments);
-      } catch (error) {
-        console.error('Error fetching payments data:', error);
-      } finally {
-        setLoading(false);
       }
-    };
 
-    fetchPaymentsData();
+      setPaymentsData(mapped);
+    } catch (error) {
+      console.error('Error fetching payments data:', error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
-  // Calculate stats from real data
-  const totalRevenue = paymentsData.reduce((sum, payment) => sum + payment.amount, 0);
-  const successfulPayments = paymentsData.filter(p => p.status === 'Success').length;
-  const pendingPayments = paymentsData.filter(p => p.status === 'Pending').length;
-  const failedPayments = paymentsData.filter(p => p.status === 'Failed').length;
+  useEffect(() => {
+    fetchPaymentsData(false);
+    const interval = setInterval(() => {
+      fetchPaymentsData(true);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [fetchPaymentsData]);
+
+  // Calculate live stats from real payment statuses
+  const totalRevenue = paymentsData
+    .filter((p) => p.status === 'Success')
+    .reduce((sum, payment) => sum + payment.amount, 0);
+  const successfulPayments = paymentsData.filter((p) => p.status === 'Success').length;
+  const pendingPayments = paymentsData.filter((p) => p.status === 'Pending').length;
+  const failedPayments = paymentsData.filter((p) => p.status === 'Failed').length;
+  const refundedPayments = paymentsData.filter((p) => p.status === 'Refunded').length;
+  const cancelledPayments = paymentsData.filter((p) => p.status === 'Cancelled').length;
 
   const getFilteredPayments = () => {
     let filtered = paymentsData;
-    
+
     if (activeTab === 'Success') {
-      filtered = filtered.filter(p => p.status === 'Success');
+      filtered = filtered.filter((p) => p.status === 'Success');
     } else if (activeTab === 'Pending') {
-      filtered = filtered.filter(p => p.status === 'Pending');
+      filtered = filtered.filter((p) => p.status === 'Pending');
     } else if (activeTab === 'Failed') {
-      filtered = filtered.filter(p => p.status === 'Failed');
+      filtered = filtered.filter((p) => p.status === 'Failed');
+    } else if (activeTab === 'Refunded') {
+      filtered = filtered.filter((p) => p.status === 'Refunded');
+    } else if (activeTab === 'Cancelled') {
+      filtered = filtered.filter((p) => p.status === 'Cancelled');
     }
 
     if (searchTerm) {
@@ -117,9 +214,11 @@ const PaymentsTransactions = () => {
     const styles = {
       'Success': { bg: '#d1fae5', color: '#059669', icon: <CheckCircle size={14} /> },
       'Pending': { bg: '#fef3c7', color: '#d97706', icon: <Clock size={14} /> },
-      'Failed': { bg: '#fee2e2', color: '#dc2626', icon: <XCircle size={14} /> }
+      'Failed': { bg: '#fee2e2', color: '#dc2626', icon: <XCircle size={14} /> },
+      'Refunded': { bg: '#e0e7ff', color: '#4338ca', icon: <RotateCcw size={14} /> },
+      'Cancelled': { bg: '#f3f4f6', color: '#4b5563', icon: <XCircle size={14} /> },
     };
-    return styles[status];
+    return styles[status] || styles['Pending'];
   };
 
   const getMethodIcon = (method) => {
@@ -144,15 +243,15 @@ const PaymentsTransactions = () => {
   const exportToExcel = () => {
     // Create CSV content
     let csvContent = "data:text/csv;charset=utf-8,";
-    
+
     // Add headers
     csvContent += "Payment ID,Order ID,Customer,Amount,Payment Method,Status,Date\n";
-    
+
     // Add payment data
     paymentsData.forEach(payment => {
       csvContent += `${payment.id},${payment.orderId},${payment.customer},₹${payment.amount.toFixed(2)},${payment.method},${payment.status},${payment.date}\n`;
     });
-    
+
     // Create download link
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -234,24 +333,46 @@ const PaymentsTransactions = () => {
             </h1>
             <p style={{ color: '#6b7280', fontSize: '14px' }}>Track all payment transactions and revenue</p>
           </div>
-          <button 
-            onClick={exportToExcel}
-            style={{
-              backgroundColor: '#059669',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              padding: '10px 20px',
-              fontSize: '14px',
-              fontWeight: '500',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            <Download size={16} /> Export Report
-          </button>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <button
+              onClick={() => fetchPaymentsData(true)}
+              disabled={refreshing}
+              style={{
+                backgroundColor: 'white',
+                color: '#374151',
+                border: '1px solid #e5e7eb',
+                borderRadius: '6px',
+                padding: '10px 16px',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: refreshing ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                opacity: refreshing ? 0.65 : 1,
+              }}
+            >
+              <RefreshCw size={16} /> {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+            <button
+              onClick={exportToExcel}
+              style={{
+                backgroundColor: '#059669',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                padding: '10px 20px',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <Download size={16} /> Export Report
+            </button>
+          </div>
         </div>
 
         {/* Stats Cards */}
@@ -278,9 +399,9 @@ const PaymentsTransactions = () => {
             iconBg="#fef3c7"
           />
           <StatCard
-            label="Failed Payments"
-            value={failedPayments.toString()}
-            change="-8.1%"
+            label="Failed / Returned"
+            value={`${failedPayments} / ${refundedPayments}`}
+            change={`${failedPayments} failed · ${refundedPayments} refunded · ${cancelledPayments} cancelled`}
             icon={<XCircle size={24} color="#dc2626" />}
             iconBg="#fee2e2"
           />
@@ -296,8 +417,8 @@ const PaymentsTransactions = () => {
             padding: '20px',
             borderBottom: '1px solid #e5e7eb'
           }}>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {['All Payments', 'Success', 'Pending', 'Failed'].map(tab => (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {['All Payments', 'Success', 'Pending', 'Failed', 'Refunded', 'Cancelled'].map(tab => (
                 <button
                   key={tab}
                   onClick={() => {
@@ -427,6 +548,11 @@ const PaymentsTransactions = () => {
                             {statusStyle.icon}
                             {payment.status}
                           </span>
+                          {payment.status === 'Failed' && payment.errorReason && (
+                            <div style={{ fontSize: '11.5px', color: '#dc2626', marginTop: '4px', maxWidth: '200px' }}>
+                              {payment.errorReason}
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding: '16px 20px', fontSize: '14px', color: '#6b7280' }}>
                           {payment.date}
@@ -511,7 +637,6 @@ const PaymentsTransactions = () => {
                     onClick={() => setCurrentPage(i + 1)}
                     style={{
                       padding: '8px 12px',
-                      border: 'none',
                       borderRadius: '6px',
                       background: currentPage === i + 1 ? '#059669' : 'white',
                       color: currentPage === i + 1 ? 'white' : '#374151',

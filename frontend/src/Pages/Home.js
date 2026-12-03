@@ -1,10 +1,11 @@
 import React from 'react';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
 import './Home.css';
 import TrendingProducts from '../Components/TrendingProducts';
 import FilterProduct from '../Components/FilterProduct';
-import Clients from '../Components/Clients';
 import Category from '../Components/Category';
 import HomeBanner from '../Components/HomeBanner';
 import ServicesProvider from '../Components/ServicesProvider';
@@ -21,6 +22,9 @@ function Home() {
         {/* Horizontal Scrolling Category Strip */}
         <Category />
 
+        {/* Service Guarantees */}
+        <ServicesProvider />
+
         {/* Trending & Top Deals Shelf */}
         <TrendingProducts />
 
@@ -29,14 +33,9 @@ function Home() {
 
         {/* Best of CCTV & Electronics Split Showcase */}
         <FilterProduct />
-
-        {/* Service Guarantees */}
-        <ServicesProvider />
-
-        {/* Trusted Brands & Partners */}
-        <Clients />
       </main>
       <Footer />
+      <ToastContainer position="bottom-right" autoClose={2500} />
     </div>
   );
 }

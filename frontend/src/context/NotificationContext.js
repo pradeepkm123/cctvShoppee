@@ -115,7 +115,9 @@ export const NotificationProvider = ({ children }) => {
         prev.map((item) => (item._id === id ? { ...item, ...updated, isRead: true } : item))
       );
 
-      if (wasUnread) {
+      if (typeof response.data?.unreadCount === 'number') {
+        setUnreadCount(response.data.unreadCount);
+      } else if (wasUnread) {
         setUnreadCount((prev) => Math.max(0, prev - 1));
       }
     } catch (error) {
@@ -148,11 +150,13 @@ export const NotificationProvider = ({ children }) => {
     const wasUnread = target ? !target.isRead : false;
 
     try {
-      await axios.delete(`${API_URL}/api/notifications/${id}`, {
+      const response = await axios.delete(`${API_URL}/api/notifications/${id}`, {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
       setNotifications((prev) => prev.filter((item) => item._id !== id));
-      if (wasUnread) {
+      if (typeof response.data?.unreadCount === 'number') {
+        setUnreadCount(response.data.unreadCount);
+      } else if (wasUnread) {
         setUnreadCount((prev) => Math.max(0, prev - 1));
       }
     } catch (error) {

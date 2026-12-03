@@ -166,6 +166,12 @@ const orderSchema = new mongoose.Schema(
       processedAt: Date,
       adminNotes: String,
     },
+    refundBankDetails: {
+      accountHolderName: String,
+      accountNumber: String,
+      ifscCode: String,
+      bankName: String,
+    },
     platform: String,
     awbNumber: String,
     channel: String,

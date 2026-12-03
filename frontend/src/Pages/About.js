@@ -1,345 +1,701 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import axios from 'axios';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
+import Clients from '../Components/Clients';
+import cctvFallbackImg from '../Image/cctv.png';
+import { toProductImageUrl } from '../Components/FlipkartProductCard';
 
-function Contact() {
-   return (
-      <div>
-         <Navbar />
-         <main>
-            {/* about area start */}
-            <section className="tp-about-area pb-80 pt-95">
-               <div className="container">
-                  <div className="row">
-                     <div className="col-xl-8 col-lg-10">
-                        <div className="tp-about-banner-wrapper">
-                           <span className="tp-about-banner-subtitle">History</span>
-                           <h3 className="tp-about-banner-title">Well-coordinated Teamwork Speaks About Us</h3>
-                        </div>
-                     </div>
+const CERTIFICATIONS = [
+  {
+    title: 'BIS Certified (Bureau of Indian Standards)',
+    desc: 'Compliant with IS 13252 electronic safety standards for critical surveillance hardware.',
+    icon: 'las la-shield-alt',
+  },
+  {
+    title: 'ISO 9001:2015 Quality Management',
+    desc: 'Strict precision fabrication, lens calibration, and multi-stage burn-in test protocols.',
+    icon: 'las la-award',
+  },
+  {
+    title: 'FCC & CE Electromagnetic Safety',
+    desc: 'Zero electromagnetic interference with server rooms, commercial offices, or banking grids.',
+    icon: 'las la-microchip',
+  },
+  {
+    title: 'RoHS Eco-Compliant Engineering',
+    desc: 'Hazard-free materials engineered for extended 24/7 continuous operation in harsh climates.',
+    icon: 'las la-leaf',
+  },
+  {
+    title: 'Electronic & Surge Protection',
+    desc: 'Built-in lightning and voltage surge protection for uninterrupted outdoor monitoring.',
+    icon: 'las la-bolt',
+  },
+  {
+    title: 'ONVIF Compliant Interoperability',
+    desc: 'Universal Profile S/G/T compatibility across enterprise NVRs, VMS, and network switches.',
+    icon: 'las la-layer-group',
+  },
+  {
+    title: 'Encrypted Streams & Privacy',
+    desc: 'Stringent firmware encryption, tamper-proof video streams, and secure remote mobile access.',
+    icon: 'las la-lock',
+  },
+  {
+    title: 'IP67 & IK10 Weather & Vandal-Proof',
+    desc: 'Hermetic dust and monsoon rain sealing combined with impact-resistant housing.',
+    icon: 'las la-cloud-rain',
+  },
+];
+
+const REGIONS = [
+  { name: 'Chennai & Avadi HQ', role: 'Central Dispatch & Warehouse', phone: '+91 7418667333' },
+  { name: 'Bengaluru Hub', role: 'Karnataka Regional Distribution', phone: 'Authorized Partner' },
+  { name: 'Hyderabad Hub', role: 'Telangana & AP Corridor', phone: 'Authorized Partner' },
+  { name: 'Delhi NCR Hub', role: 'North India Express Supply', phone: 'Authorized Partner' },
+  { name: 'Gujarat Hub', role: 'West India Industrial Supply', phone: 'Authorized Partner' },
+  { name: 'Kerala & Odisha', role: 'Coastal & East Dealer Network', phone: 'Authorized Partner' },
+];
+
+const INSTALLATION_FEATURES = [
+  {
+    title: 'Comprehensive Site Survey & Lens Planning',
+    desc: 'Blind-spot mapping, focal length calculation, night-vision planning, and neat cable routing.',
+    icon: 'las la-camera',
+  },
+  {
+    title: 'Industrial-Grade Mounting & Cabling',
+    desc: 'Concealed wiring, weatherproof IP66 junction boxes, high-gauge RG59/Cat6 shielded conduits.',
+    icon: 'las la-tools',
+  },
+  {
+    title: 'NVR Network Setup & Remote Mobile View',
+    desc: 'Secure P2P/static IP setup, motion-detection alerts, cloud backup, and multi-user mobile viewing.',
+    icon: 'las la-mobile',
+  },
+  {
+    title: 'Preventative AMC & Priority Support',
+    desc: 'Annual maintenance support, scheduled health checks, firmware updates, and rapid assistance.',
+    icon: 'las la-headset',
+  },
+];
+
+const LOGISTICS_FEATURES = [
+  {
+    title: 'Same-Day & Priority Warehouse Dispatch',
+    desc: 'Fast dispatch from our Tamil Nadu warehouse via trusted express courier and cargo partners.',
+    icon: 'las la-shipping-fast',
+  },
+  {
+    title: '100% Insured & Shock-Proof Packaging',
+    desc: 'Anti-static bubble wrapping, reinforced corrugated cartons, and tamper-evident security tape.',
+    icon: 'las la-box',
+  },
+  {
+    title: 'Direct Doorstep Reach Across India',
+    desc: 'Coverage spanning Tier-1 metros, commercial centers, and residential pincodes nationwide.',
+    icon: 'las la-map-marked-alt',
+  },
+  {
+    title: 'Real-Time Consignment Tracking',
+    desc: 'Live order timeline, SMS/WhatsApp updates, and transparent delivery coordination.',
+    icon: 'las la-route',
+  },
+];
+
+function About() {
+  const [heroProduct, setHeroProduct] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    axios
+      .get('https://cctvshoppee.onrender.com/api/products')
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res.data) ? res.data : res.data?.products || [];
+        const withImage = list.find((p) => p?.image) || list[0] || null;
+        if (withImage) setHeroProduct(withImage);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const heroImageSrc = heroProduct?.image
+    ? toProductImageUrl(heroProduct.image)
+    : cctvFallbackImg;
+
+  return (
+    <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Navbar />
+
+      <main style={{ flex: 1, paddingBottom: '56px' }}>
+        <div className="container" style={{ maxWidth: '1280px', paddingTop: '20px' }}>
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+              color: '#64748B',
+              marginBottom: '16px',
+            }}
+          >
+            <Link to="/" style={{ color: '#64748B', textDecoration: 'none' }}>Home</Link>
+            <i className="las la-angle-right" style={{ fontSize: '11px' }}></i>
+            <span style={{ color: '#0F172A', fontWeight: 600 }}>About Us</span>
+          </nav>
+
+          {/* 1. Hero Section */}
+          <section
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '16px',
+              padding: '38px 36px',
+              marginBottom: '20px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div className="row align-items-center g-4">
+              <div className="col-lg-7">
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    letterSpacing: '0.5px',
+                    textTransform: 'uppercase',
+                    backgroundColor: '#EFF6FF',
+                    color: '#2874F0',
+                    border: '1px solid #BFDBFE',
+                    borderRadius: '999px',
+                    padding: '4px 12px',
+                    marginBottom: '14px',
+                  }}
+                >
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#2874F0' }} />
+                  Proven Surveillance Excellence
+                </span>
+
+                <h1 style={{ fontSize: '34px', fontWeight: 800, color: '#0F172A', lineHeight: 1.2, marginBottom: '14px' }}>
+                  Trusted <span style={{ color: '#2874F0' }}>Surveillance &amp; CCTV</span> Solutions Across India.
+                </h1>
+
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.65, maxWidth: '580px', marginBottom: '22px' }}>
+                  Delivering precision-engineered CCTV cameras, smart Wi-Fi security systems, DVRs/NVRs, and complete monitoring hardware that protect homes, businesses, and institutions.
+                </p>
+
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '24px' }}>
+                  <Link
+                    to="/contact"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: '#2874F0',
+                      color: '#FFFFFF',
+                      fontWeight: 700,
+                      fontSize: '14px',
+                      padding: '11px 22px',
+                      borderRadius: '999px',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Let&apos;s Connect <i className="las la-arrow-right"></i>
+                  </Link>
+                  <Link
+                    to="/product"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: '#F8FAFC',
+                      color: '#0F172A',
+                      border: '1px solid #CBD5E1',
+                      fontWeight: 600,
+                      fontSize: '14px',
+                      padding: '11px 22px',
+                      borderRadius: '999px',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Explore Products
+                  </Link>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingTop: '14px', borderTop: '1px solid #F1F5F9' }}>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {['la-shield-alt', 'la-award', 'la-check-circle', 'la-lock'].map((icon) => (
+                      <span
+                        key={icon}
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          backgroundColor: '#EFF6FF',
+                          color: '#2874F0',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '16px',
+                          border: '1px solid #DBEAFE',
+                        }}
+                      >
+                        <i className={`las ${icon}`}></i>
+                      </span>
+                    ))}
                   </div>
-                  <div className="row">
-                     <div className="col-xl-12">
-                        <div className="tp-about-banner-thumb w-img">
-                           <img src="assets/img/about/about-big-1.jpg" alt="About Us" />
-                        </div>
-                     </div>
+                  <div style={{ fontSize: '12.5px', color: '#64748B' }}>
+                    <strong style={{ color: '#0F172A', display: 'block' }}>Countless Installations. One Trusted Name.</strong>
+                    Serving residences, retail chains, warehouses &amp; enterprises across India.
                   </div>
-                  <div className="row">
-                     <div className="col-xl-12">
-                        <div className="tp-about-banner-content">
-                           <p>We are thrilled to offer you a wide range of products that you won't find anywhere else. Whether you're shopping for clothing, accessories, gadgets, or home decor, we have something for everyone.</p>
-                           <p>Our commitment to quality is reflected in every product we offer. We work with top suppliers and manufacturers to ensure that every item we sell meets our high standards for durability, performance, and style. And with a user-friendly interface and intuitive navigation, shopping on our site is a breeze. We understand that security is a top concern for online shoppers, which is why we employ the latest encryption technologies and follow industry best practices to keep your personal information safe. And with fast, reliable shipping options, you can enjoy your purchases in no time.</p>
-                        </div>
-                     </div>
+                </div>
+              </div>
+
+              <div className="col-lg-5 text-center">
+                <Link
+                  to={heroProduct?._id ? `/product/${heroProduct._id}` : '/product'}
+                  title={heroProduct?.name || 'Explore CCTV Cameras'}
+                  style={{
+                    position: 'relative',
+                    width: '290px',
+                    height: '290px',
+                    margin: '0 auto',
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle, #EFF6FF 0%, #F8FAFC 65%, #FFFFFF 100%)',
+                    border: '1px dashed #BFDBFE',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '216px',
+                      height: '216px',
+                      borderRadius: '50%',
+                      border: '1px solid #DBEAFE',
+                      backgroundColor: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '18px',
+                      boxShadow: '0 14px 30px rgba(40, 116, 240, 0.12)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <img
+                      src={heroImageSrc}
+                      alt={heroProduct?.name || 'CCTV Surveillance Camera'}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        filter: 'drop-shadow(0 8px 14px rgba(15, 23, 42, 0.14))',
+                      }}
+                      onError={(e) => {
+                        e.currentTarget.src = cctvFallbackImg;
+                      }}
+                    />
                   </div>
-               </div>
-            </section>
-            {/* about area end */}
+                </Link>
+              </div>
+            </div>
+          </section>
 
-            {/* counter area start */}
-            <section className="tp-counter-area pb-100">
-               <div className="container">
-                  <div className="row justify-content-center">
-                     <div className="col-xl-10">
-                        <div className="tp-counter-wrapper d-flex flex-wrap justify-content-between">
-                           <div className="tp-counter-item d-flex align-items-start mb-30">
-                              <div className="tp-counter-icon mr-15">
-                                 <span>
-                                    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                       {/* SVG paths remain unchanged */}
-                                    </svg>
-                                 </span>
-                              </div>
-                              <div className="tp-counter-content">
-                                 <h4><span className="purecounter" data-purecounter-duration="1" data-purecounter-end="750">0</span>+</h4>
-                                 <p>Happy Customers</p>
-                              </div>
-                           </div>
-                           <div className="tp-counter-item d-flex align-items-start mb-30">
-                              <div className="tp-counter-icon mr-15">
-                                 <span>
-                                    <svg width="26" height="27" viewBox="0 0 26 27" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                       {/* SVG paths remain unchanged */}
-                                    </svg>
-                                 </span>
-                              </div>
-                              <div className="tp-counter-content">
-                                 <h4><span className="purecounter" data-purecounter-duration="1" data-purecounter-end="2016">0</span></h4>
-                                 <p>Founding Year</p>
-                              </div>
-                           </div>
-                           <div className="tp-counter-item d-flex align-items-start mb-30">
-                              <div className="tp-counter-icon mr-15">
-                                 <span>
-                                    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                       {/* SVG paths remain unchanged */}
-                                    </svg>
-                                 </span>
-                              </div>
-                              <div className="tp-counter-content">
-                                 <h4><span className="purecounter" data-purecounter-duration="1" data-purecounter-end="120">0</span>+</h4>
-                                 <p>Product Orders</p>
-                              </div>
-                           </div>
-                           <div className="tp-counter-item d-flex align-items-start mb-30">
-                              <div className="tp-counter-icon mr-15">
-                                 <span>
-                                    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                       {/* SVG paths remain unchanged */}
-                                    </svg>
-                                 </span>
-                              </div>
-                              <div className="tp-counter-content">
-                                 <h4><span className="purecounter" data-purecounter-duration="1" data-purecounter-end="60">0</span>+</h4>
-                                 <p>Quality Products</p>
-                              </div>
-                           </div>
-                        </div>
-                     </div>
+          {/* 2. Why Professionals Trust Us + Connected Security */}
+          <section
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '16px',
+              padding: '32px 36px',
+              marginBottom: '20px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div className="row align-items-center g-4">
+              <div className="col-lg-5">
+                <div
+                  style={{
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '14px',
+                    padding: '24px',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#2874F0', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px' }}>
+                    Connected Security Ecosystem
                   </div>
-               </div>
-            </section>
-            {/* counter area end */}
-
-            <section class="tp-history-area pt-140 pb-140" data-bg-color="#F8F8F8">
-               <div class="container">
-                  <div class="row">
-                     <div class="col-xl-12">
-                        <div class="tp-history-slider mb-50">
-                           <div class="tp-history-slider-active swiper-container">
-                              <div class="swiper-wrapper">
-                                 <div class="tp-thistory-item swiper-slide" data-bg-color="#F8F8F8">
-                                    <div class="row">
-                                       <div class="col-xl-5 col-lg-6 col-md-6">
-                                          <div class="tp-history-wrapper pr-45">
-                                             <div class="tp-history-content mb-40">
-                                                <h3 class="tp-history-title">About our <br /> Online Store</h3>
-                                                <p>At our eCommerce site, we are passionate about providing our customers with the best possible shopping experience. From our extensive product selection to our exceptional customer service, we are committed to exceeding your expectations.</p>
-                                                <p>So start browsing today and find the perfect products to suit your needs!</p>
-
-                                             </div>
-                                             <div class="tp-history-year">
-                                                <p>2016</p>
-                                             </div>
-                                          </div>
-                                       </div>
-                                       <div class="col-xl-7 col-lg-6 col-md-6">
-                                          <div class="tp-history-thumb-wrapper ml-150 p-relative">
-                                             <div class="tp-history-thumb-text">
-                                                <p>Welcome to our <br /> Shofy eCommerce Theme</p>
-                                             </div>
-                                             <div class="tp-history-thumb m-img">
-                                                <img src="assets/img/history/history-1.jpg" alt="" />
-                                             </div>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                                 <div class="tp-thistory-item swiper-slide" data-bg-color="#F8F8F8">
-                                    <div class="row">
-                                       <div class="col-xl-5 col-lg-6 col-md-6">
-                                          <div class="tp-history-wrapper pr-110">
-                                             <div class="tp-history-content mb-40">
-                                                <h3 class="tp-history-title">About our <br /> Online Store</h3>
-                                                <p>At our eCommerce site, we are passionate about providing our customers with the best possible shopping experience. From our extensive product selection to our exceptional customer service, we are committed to exceeding your expectations.</p>
-                                                <p>So start browsing today and find the perfect products to suit your needs!</p>
-
-                                             </div>
-                                             <div class="tp-history-year">
-                                                <p>2017</p>
-                                             </div>
-                                          </div>
-                                       </div>
-                                       <div class="col-xl-7 col-lg-6 col-md-6">
-                                          <div class="tp-history-thumb-wrapper ml-150 p-relative">
-                                             <div class="tp-history-thumb-text">
-                                                <p>Welcome to our <br /> Shofy eCommerce Theme</p>
-                                             </div>
-                                             <div class="tp-history-thumb m-img">
-                                                <img src="assets/img/history/history-2.jpg" alt="" />
-                                             </div>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                                 <div class="tp-thistory-item swiper-slide" data-bg-color="#F8F8F8">
-                                    <div class="row">
-                                       <div class="col-xl-5 col-lg-6 col-md-6">
-                                          <div class="tp-history-wrapper pr-110">
-                                             <div class="tp-history-content mb-40">
-                                                <h3 class="tp-history-title">About our <br /> Online Store</h3>
-                                                <p>At our eCommerce site, we are passionate about providing our customers with the best possible shopping experience. From our extensive product selection to our exceptional customer service, we are committed to exceeding your expectations.</p>
-                                                <p>So start browsing today and find the perfect products to suit your needs!</p>
-
-                                             </div>
-                                             <div class="tp-history-year">
-                                                <p>2018</p>
-                                             </div>
-                                          </div>
-                                       </div>
-                                       <div class="col-xl-7 col-lg-6 col-md-6">
-                                          <div class="tp-history-thumb-wrapper ml-150 p-relative">
-                                             <div class="tp-history-thumb-text">
-                                                <p>Welcome to our <br /> Shofy eCommerce Theme</p>
-                                             </div>
-                                             <div class="tp-history-thumb m-img">
-                                                <img src="assets/img/history/history-1.jpg" alt="" />
-                                             </div>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                                 <div class="tp-thistory-item swiper-slide" data-bg-color="#F8F8F8">
-                                    <div class="row">
-                                       <div class="col-xl-5 col-lg-6 col-md-6">
-                                          <div class="tp-history-wrapper pr-110">
-                                             <div class="tp-history-content mb-40">
-                                                <h3 class="tp-history-title">About our <br /> Online Store</h3>
-                                                <p>At our eCommerce site, we are passionate about providing our customers with the best possible shopping experience. From our extensive product selection to our exceptional customer service, we are committed to exceeding your expectations.</p>
-                                                <p>So start browsing today and find the perfect products to suit your needs!</p>
-
-                                             </div>
-                                             <div class="tp-history-year">
-                                                <p>2019</p>
-                                             </div>
-                                          </div>
-                                       </div>
-                                       <div class="col-xl-7 col-lg-6 col-md-6">
-                                          <div class="tp-history-thumb-wrapper ml-150 p-relative">
-                                             <div class="tp-history-thumb-text">
-                                                <p>Welcome to our <br /> Shofy eCommerce Theme</p>
-                                             </div>
-                                             <div class="tp-history-thumb m-img">
-                                                <img src="assets/img/history/history-2.jpg" alt="" />
-                                             </div>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                              </div>
-                           </div>
+                  <div className="row g-2">
+                    {[
+                      { label: 'Homes & Apartments', icon: 'las la-home' },
+                      { label: 'Commercial Retail', icon: 'las la-store' },
+                      { label: 'Industrial & Plants', icon: 'las la-industry' },
+                      { label: 'Gated Communities', icon: 'las la-building' },
+                      { label: 'Warehouses', icon: 'las la-warehouse' },
+                      { label: 'Smart Campuses', icon: 'las la-university' },
+                    ].map((sector) => (
+                      <div className="col-6" key={sector.label}>
+                        <div
+                          style={{
+                            backgroundColor: '#FFFFFF',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '10px',
+                            padding: '10px 12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                            color: '#1E293B',
+                          }}
+                        >
+                          <i className={sector.icon} style={{ color: '#2874F0', fontSize: '18px' }}></i>
+                          <span>{sector.label}</span>
                         </div>
-                     </div>
+                      </div>
+                    ))}
                   </div>
+                </div>
+              </div>
 
-                  <div class="tp-history-nav">
-                     <div class="row">
-                        <div class="col-xl-12">
-                           <div class="tp-history-nav-active swiper-container">
-                              <div class="swiper-wrapper">
-                                 <div class="tp-history-nav-year swiper-slide text-center">
-                                    <p>2016</p>
-                                 </div>
-                                 <div class="tp-history-nav-year swiper-slide text-center">
-                                    <p>2017</p>
-                                 </div>
-                                 <div class="tp-history-nav-year swiper-slide text-center">
-                                    <p>2018</p>
-                                 </div>
-                                 <div class="tp-history-nav-year swiper-slide text-center">
-                                    <p>2019</p>
-                                 </div>
-                              </div>
-                           </div>
+              <div className="col-lg-7">
+                <h2 style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', marginBottom: '8px' }}>
+                  Why Professionals Trust CCTV Shoppee?
+                </h2>
+                <p style={{ fontSize: '14px', color: '#64748B', marginBottom: '22px' }}>
+                  Genuine multi-brand hardware, transparent pricing, verified warranty coverage, and dedicated post-sales support.
+                </p>
+                <div className="row g-3">
+                  {[
+                    { num: '10K+', label: 'CCTV cameras & kits delivered across India', icon: 'las la-shield-alt' },
+                    { num: '500+', label: 'businesses, offices & homes secured', icon: 'las la-users' },
+                    { num: '100%', label: 'genuine warranty-backed products', icon: 'las la-certificate' },
+                  ].map((stat) => (
+                    <div className="col-md-4 col-sm-6" key={stat.num}>
+                      <div
+                        style={{
+                          backgroundColor: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '12px',
+                          padding: '18px',
+                          height: '100%',
+                        }}
+                      >
+                        <i className={stat.icon} style={{ fontSize: '24px', color: '#2874F0', marginBottom: '6px' }}></i>
+                        <div style={{ fontSize: '28px', fontWeight: 800, color: '#2874F0', lineHeight: 1.1 }}>
+                          {stat.num}
                         </div>
-                     </div>
-                  </div>
-               </div>
-            </section>
+                        <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '4px', lineHeight: 1.4 }}>
+                          {stat.label}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
 
+          {/* 3. Quality Standards & Certifications */}
+          <section
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '16px',
+              padding: '32px 30px',
+              marginBottom: '20px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div style={{ marginBottom: '22px' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  backgroundColor: '#EFF6FF',
+                  color: '#2874F0',
+                  borderRadius: '999px',
+                  padding: '3px 10px',
+                  marginBottom: '8px',
+                }}
+              >
+                Quality &amp; Compliance
+              </span>
+              <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                Quality Standards &amp; Certifications
+              </h2>
+              <p style={{ fontSize: '13.5px', color: '#64748B', margin: '4px 0 0' }}>
+                Validated for high-security deployments across Indian homes, offices, and industries.
+              </p>
+            </div>
 
+            <div className="row g-3">
+              {CERTIFICATIONS.map((cert) => (
+                <div className="col-xl-3 col-lg-4 col-md-6" key={cert.title}>
+                  <div
+                    style={{
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '12px',
+                      padding: '18px',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: '10px',
+                          backgroundColor: '#2874F0',
+                          color: '#FFFFFF',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '20px',
+                          marginBottom: '12px',
+                        }}
+                      >
+                        <i className={cert.icon}></i>
+                      </div>
+                      <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
+                        {cert.title}
+                      </h3>
+                      <p style={{ fontSize: '12.5px', color: '#64748B', lineHeight: 1.5, marginBottom: '12px' }}>
+                        {cert.desc}
+                      </p>
+                    </div>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#16A34A', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <i className="las la-check-circle"></i> Verified Standard
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
-            <section class="tp-work-area pt-115 pb-120">
-               <div class="container">
-                  <div class="row justify-content-center">
-                     <div class="col-xl-6">
-                        <div class="tp-work-section-title-wrapper text-center mb-60">
-                           <h3 class="tp-work-section-title">Take a Look at our <br /> Team's Work</h3>
+          {/* 4. Pan-India Distribution & Network */}
+          <section
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '16px',
+              padding: '32px 30px',
+              marginBottom: '20px',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div className="row align-items-center g-4">
+              <div className="col-lg-6">
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    backgroundColor: '#EFF6FF',
+                    color: '#2874F0',
+                    borderRadius: '999px',
+                    padding: '3px 10px',
+                    marginBottom: '8px',
+                  }}
+                >
+                  Pan-India Distribution Network
+                </span>
+                <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>
+                  Nationwide Supply &amp; Dealer Network Across India
+                </h2>
+                <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: 1.6, marginBottom: '18px' }}>
+                  Operating from our Avadi, Chennai headquarters, CCTV Shoppee supplies precision-engineered surveillance cameras, DVRs, NVRs, hard disks, and accessories across all major Indian corridors.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
+                  <div><strong style={{ color: '#0F172A' }}>Central HQ:</strong> 173, New Military Road, Avadi, Chennai - 600054</div>
+                  <div><strong style={{ color: '#0F172A' }}>Key Corridors:</strong> Tamil Nadu · Bengaluru · Hyderabad · Delhi NCR · Gujarat · Odisha</div>
+                  <div><strong style={{ color: '#0F172A' }}>Support:</strong> Rapid equipment dispatch &amp; remote technical assistance</div>
+                </div>
+              </div>
+
+              <div className="col-lg-6">
+                <div className="row g-2">
+                  {REGIONS.map((region) => (
+                    <div className="col-sm-6" key={region.name}>
+                      <div
+                        style={{
+                          backgroundColor: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '10px',
+                          padding: '12px 14px',
+                        }}
+                      >
+                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#2874F0' }} />
+                          {region.name}
                         </div>
-                     </div>
-                  </div>
-                  <div class="row">
-                     <div class="col-lg-3 col-sm-6">
-                        <div class="tp-work-item mb-35 text-center">
-                           <div class="tp-work-icon d-flex align-items-end justify-content-center">
-                              <span>
-                                 <svg width="42" height="43" viewBox="0 0 42 43" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M41 37.14V21.36C41 10.16 32 1 21 1C10 1 1 10.16 1 21.36V37.14C1 39.66 2.49997 40.34 4.33997 38.66L6.33997 36.84C7.07997 36.16 8.28002 36.16 9.02002 36.84L13.02 40.5C13.76 41.18 14.96 41.18 15.7 40.5L19.7 36.84C20.44 36.16 21.64 36.16 22.38 36.84L26.38 40.5C27.12 41.18 28.3201 41.18 29.0601 40.5L33.0601 36.84C33.8001 36.16 35 36.16 35.74 36.84L37.74 38.66C39.5 40.34 41 39.66 41 37.14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M13 25C17.74 28.56 24.26 28.56 29 25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M21 19C23.2091 19 25 17.2091 25 15C25 12.7909 23.2091 11 21 11C18.7909 11 17 12.7909 17 15C17 17.2091 18.7909 19 21 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                 </svg>
-                              </span>
-                           </div>
-                           <div class="tp-work-content">
-                              <h3 class="tp-work-title">We have something <br /> for everyone.</h3>
-                           </div>
-                        </div>
-                     </div>
-                     <div class="col-lg-3 col-sm-6">
-                        <div class="tp-work-item mb-35 text-center">
-                           <div class="tp-work-icon  d-flex align-items-end justify-content-center">
-                              <span>
-                                 <svg width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M30.4302 34.9645H11.7143C10.8781 34.9645 9.94231 34.305 9.66356 33.5056L1.42062 10.363C0.245898 7.04547 1.61972 6.02623 4.44701 8.0647L12.2121 13.6405C13.5063 14.5398 14.9797 14.0802 15.5372 12.6213L19.0414 3.24831C20.1564 0.250562 22.0081 0.250562 23.1231 3.24831L26.6273 12.6213C27.1848 14.0802 28.6582 14.5398 29.9325 13.6405L37.2197 8.42443C40.3257 6.18611 41.819 7.32526 40.5447 10.9425L32.5009 33.5456C32.2022 34.305 31.2665 34.9645 30.4302 34.9645Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M10.1211 40.9998H32.0226" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M16.0942 25.012H26.0495" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                 </svg>
-                              </span>
-                           </div>
-                           <div class="tp-work-content">
-                              <h3 class="tp-work-title">We be glad to work <br /> with you!</h3>
-                           </div>
-                        </div>
-                     </div>
-                     <div class="col-lg-3 col-sm-6">
-                        <div class="tp-work-item mb-35 text-center">
-                           <div class="tp-work-icon d-flex align-items-end justify-content-center">
-                              <span>
-                                 <svg width="42" height="44" viewBox="0 0 42 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M2.42554 20.1025V29.4052C2.42554 38.7079 6.15491 42.4373 15.4576 42.4373H26.625C35.9277 42.4373 39.6571 38.7079 39.6571 29.4052V20.1025" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M21.052 21.7187C24.8435 21.7187 27.6405 18.6316 27.2676 14.8401L25.9001 1H16.2245L14.8363 14.8401C14.4634 18.6316 17.2604 21.7187 21.052 21.7187Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M34.1251 21.7187C38.3103 21.7187 41.3767 18.3209 40.9623 14.1564L40.3822 8.45874C39.6363 3.07187 37.5644 1 32.1361 1H25.8169L27.2672 15.5238C27.6194 18.9424 30.7065 21.7187 34.1251 21.7187Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M7.87469 21.7187C11.2933 21.7187 14.3804 18.9424 14.7119 15.5238L15.1677 10.945L16.1622 1H9.84297C4.41466 1 2.34279 3.07187 1.59692 8.45874L1.03751 14.1564C0.623137 18.3209 3.68951 21.7187 7.87469 21.7187Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M21.052 32.0781C17.592 32.0781 15.8723 33.7978 15.8723 37.2578V42.4375H26.2317V37.2578C26.2317 33.7978 24.512 32.0781 21.052 32.0781Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                 </svg>
-                              </span>
-                           </div>
-                           <div class="tp-work-content">
-                              <h3 class="tp-work-title">Whether you're <br /> shopping for clothing</h3>
-                           </div>
-                        </div>
-                     </div>
-                     <div class="col-lg-3 col-sm-6">
-                        <div class="tp-work-item mb-35 text-center">
-                           <div class="tp-work-icon d-flex align-items-end justify-content-center">
-                              <span>
-                                 <svg width="43" height="53" viewBox="0 0 43 53" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M21.0019 15.9417L18.2894 20.6568C17.681 21.6962 18.188 22.5581 19.3795 22.5581H22.599C23.8158 22.5581 24.2975 23.42 23.689 24.4594L21.0019 29.1745" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M11.6218 41.6723V38.7317C5.79122 35.208 1 28.338 1 21.0371C1 8.4887 12.5344 -1.34724 25.5645 1.492C31.2937 2.75952 36.313 6.56208 38.9241 11.8096C44.2224 22.4568 38.6453 33.763 30.4571 38.7063V41.647C30.4571 42.3821 30.736 44.0806 28.0235 44.0806H14.0554C11.2669 44.106 11.6218 43.0159 11.6218 41.6723Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                    <path d="M12.1292 51.7112C17.9344 50.0634 24.0692 50.0634 29.8744 51.7112" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                 </svg>
-                              </span>
-                           </div>
-                           <div class="tp-work-content">
-                              <h3 class="tp-work-title">We work with top <br /> suppliers</h3>
-                           </div>
-                        </div>
-                     </div>
-                  </div>
-                  <div class="row justify-content-center">
-                     <div class="col-xl-4">
-                        <div class="tp-work-quote text-center">
-                           <p>So start browsing today and find the perfect <br /> products to suit your needs!</p>
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            </section>
-         </main>
-         <Footer />
-      </div>
-   );
+                        <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>{region.role}</div>
+                        <div style={{ fontSize: '11.5px', color: '#2874F0', fontWeight: 600, marginTop: '3px' }}>{region.phone}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. Installation & Logistics Two-Column Cards */}
+          <div className="row g-4">
+            <div className="col-lg-6">
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '16px',
+                  padding: '28px',
+                  height: '100%',
+                  boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    backgroundColor: '#EFF6FF',
+                    color: '#2874F0',
+                    borderRadius: '999px',
+                    padding: '3px 10px',
+                    marginBottom: '8px',
+                  }}
+                >
+                  End-to-End Customer Solutions
+                </span>
+                <h2 style={{ fontSize: '21px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+                  CCTV Installation &amp; Complete Service
+                </h2>
+                <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '18px' }}>
+                  Turnkey site feasibility, precision mounting, and 24/7 after-sales support.
+                </p>
+                <div className="d-flex flex-column gap-3">
+                  {INSTALLATION_FEATURES.map((item) => (
+                    <div key={item.title} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                      <div
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          backgroundColor: '#EFF6FF',
+                          color: '#2874F0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '18px',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <i className={item.icon}></i>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>{item.title}</div>
+                        <div style={{ fontSize: '12.5px', color: '#64748B', lineHeight: 1.45 }}>{item.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="col-lg-6">
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '16px',
+                  padding: '28px',
+                  height: '100%',
+                  boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    backgroundColor: '#FFFBEB',
+                    color: '#D97706',
+                    borderRadius: '999px',
+                    padding: '3px 10px',
+                    marginBottom: '8px',
+                  }}
+                >
+                  Pan-India Logistics Partner
+                </span>
+                <h2 style={{ fontSize: '21px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+                  Fast, Insured &amp; Tamper-Proof Delivery
+                </h2>
+                <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '18px' }}>
+                  Safe, timely doorstep delivery of cameras, recorders, and accessories across every pincode.
+                </p>
+                <div className="d-flex flex-column gap-3">
+                  {LOGISTICS_FEATURES.map((item) => (
+                    <div key={item.title} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                      <div
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          backgroundColor: '#FFFBEB',
+                          color: '#D97706',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '18px',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <i className={item.icon}></i>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>{item.title}</div>
+                        <div style={{ fontSize: '12.5px', color: '#64748B', lineHeight: 1.45 }}>{item.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Trusted Brands & Partners */}
+          <div style={{ marginTop: '20px' }}>
+            <Clients noContainer />
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
 }
 
-export default Contact;
+export default About;

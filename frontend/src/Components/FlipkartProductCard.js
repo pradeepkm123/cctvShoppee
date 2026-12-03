@@ -1,5 +1,6 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { WishlistContext } from './WishlistContext';
 
 const FILE_HOST = 'https://cctvshoppee.onrender.com';
 
@@ -18,8 +19,13 @@ export const toProductImageUrl = (u) => {
  * rating pill, discount percentage, and Free delivery tag.
  */
 const FlipkartProductCard = ({ product }) => {
+  const navigate = useNavigate();
+  const { wishlistIds = [], addingWishlistId = null, toggleWishlist } =
+    useContext(WishlistContext) || {};
+
   if (!product) return null;
 
+  const isWishlisted = wishlistIds.includes(String(product._id));
   const newPrice = Number(product.newPrice ?? 0);
   const oldPrice = Number(product.oldPrice ?? 0);
   const discountPct =
@@ -82,6 +88,40 @@ const FlipkartProductCard = ({ product }) => {
             {discountPct > 0 ? `${discountPct}% OFF` : product.productBadge}
           </span>
         )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (toggleWishlist) {
+              toggleWishlist(product._id, () => navigate('/login'));
+            }
+          }}
+          disabled={addingWishlistId === product._id}
+          title={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+          aria-label={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+          style={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            width: '32px',
+            height: '32px',
+            borderRadius: '50%',
+            border: isWishlisted ? '1px solid #FECACA' : '1px solid #E2E8F0',
+            backgroundColor: isWishlisted ? '#FEF2F2' : '#FFFFFF',
+            color: isWishlisted ? '#EF4444' : '#94A3B8',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            fontSize: '16px',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+            zIndex: 2,
+          }}
+        >
+          <i className={isWishlisted ? 'las la-heart' : 'lar la-heart'}></i>
+        </button>
 
         <img
           src={toProductImageUrl(product.image)}

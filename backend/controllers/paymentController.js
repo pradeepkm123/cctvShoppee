@@ -62,10 +62,10 @@ exports.createPaymentOrder = async (req, res) => {
     // 2. Amount in paise (1 INR = 100 paise)
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
 
-    if (!Number.isSafeInteger(amountInPaise) || amountInPaise <= 0) {
+    if (!Number.isSafeInteger(amountInPaise) || amountInPaise < 100) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid order total amount for payment processing',
+        message: 'Minimum payment amount is 100 paise (₹1)',
       });
     }
 
@@ -130,7 +130,8 @@ exports.createPaymentOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('❌ [Razorpay] Create Payment Order Error:', error);
-    return res.status(500).json({
+    const statusCode = error?.statusCode === 401 ? 401 : 500;
+    return res.status(statusCode).json({
       success: false,
       message: error?.error?.description || error.message || 'Unable to create Razorpay payment order',
     });
@@ -190,6 +191,11 @@ exports.verifyPayment = async (req, res) => {
       payment.errorReason = 'Invalid cryptographic signature';
       await payment.save();
 
+      await Order.updateOne(
+        { _id: payment.orderId },
+        { $set: { paymentStatus: 'Failed' } }
+      );
+
       return res.status(400).json({
         success: false,
         message: 'Invalid payment signature. Verification rejected.',
@@ -246,6 +252,11 @@ exports.verifyPayment = async (req, res) => {
             errorCode: razorpayPayment.error_code || null,
           },
         }
+      );
+
+      await Order.updateOne(
+        { _id: payment.orderId },
+        { $set: { paymentStatus: 'Failed' } }
       );
 
       return res.status(400).json({
@@ -621,12 +632,83 @@ exports.getUserPayments = async (req, res) => {
   }
 };
 
+const syncPendingPaymentsWithRazorpay = async () => {
+  try {
+    const pendingList = await Payment.find({
+      status: { $in: ['CREATED', 'AUTHORIZED'] },
+      razorpayOrderId: { $exists: true, $ne: null },
+    })
+      .sort({ createdAt: -1 })
+      .limit(10);
+
+    if (!pendingList.length) return;
+
+    await Promise.allSettled(
+      pendingList.map(async (p) => {
+        try {
+          const rzpRes = await razorpay.orders.fetchPayments(p.razorpayOrderId);
+          const items = Array.isArray(rzpRes?.items) ? rzpRes.items : [];
+          if (!items.length) return;
+
+          const captured = items.find((i) => i.status === 'captured');
+          const refunded = items.find((i) => i.status === 'refunded');
+          const failed = items.find((i) => i.status === 'failed');
+
+          if (captured) {
+            p.status = 'CAPTURED';
+            p.razorpayPaymentId = captured.id;
+            p.method = captured.method || p.method;
+            await p.save();
+            await Order.updateOne(
+              { _id: p.orderId },
+              {
+                $set: {
+                  paymentStatus: 'Paid',
+                  status: 'Confirmed',
+                  paymentMethod: (captured.method || 'RAZORPAY').toUpperCase(),
+                },
+              }
+            );
+          } else if (refunded) {
+            p.status = 'REFUNDED';
+            p.razorpayPaymentId = refunded.id;
+            p.refundStatus = 'PROCESSED';
+            p.refundAmount = Number(refunded.amount_refunded || refunded.amount || 0) / 100;
+            await p.save();
+            await Order.updateOne(
+              { _id: p.orderId },
+              { $set: { paymentStatus: 'Refunded' } }
+            );
+          } else if (failed) {
+            p.status = 'FAILED';
+            p.razorpayPaymentId = failed.id;
+            p.method = failed.method || p.method;
+            p.errorCode = failed.error_code || null;
+            p.errorReason = failed.error_description || 'Payment failed at Razorpay';
+            await p.save();
+            await Order.updateOne(
+              { _id: p.orderId, paymentStatus: { $ne: 'Paid' } },
+              { $set: { paymentStatus: 'Failed' } }
+            );
+          }
+        } catch {
+          // Ignore orders created under older keys or transient network errors
+        }
+      })
+    );
+  } catch (err) {
+    console.warn('[Razorpay] Pending payment sync warning:', err.message);
+  }
+};
+
 /**
  * STEP 7: Admin Payment Dashboard & Transactions
  * GET /api/payments/admin/all
  */
 exports.getAdminPayments = async (req, res) => {
   try {
+    await syncPendingPaymentsWithRazorpay();
+
     const { status, page = 1, limit = 20, search } = req.query;
     const query = {};
 
@@ -645,8 +727,8 @@ exports.getAdminPayments = async (req, res) => {
 
     const [payments, total, stats] = await Promise.all([
       Payment.find(query)
-        .populate('userId', 'name email mobileNo')
-        .populate('orderId', 'totalAmount status paymentStatus createdAt')
+        .populate('userId', 'firstName lastName name email mobileNo')
+        .populate('orderId', 'orderNumber totalAmount status paymentStatus paymentMethod shippingAddress createdAt')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(Number(limit)),
@@ -699,6 +781,161 @@ exports.getAdminPayments = async (req, res) => {
 
 // Aliases for backward compatibility
 exports.createOrder = exports.createPaymentOrder;
+
+/**
+ * Get live Razorpay refund status for an order (for customer OrderDetails)
+ * GET /api/payments/refund-status/:orderId
+ */
+exports.getOrderRefundStatus = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const userId = getUserId(req);
+
+    const order = await Order.findOne({ _id: orderId, userId });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    const payment = await Payment.findOne({ orderId: order._id }).sort({ createdAt: -1 });
+    const isOrderRefunded = String(order.paymentStatus || '').toLowerCase() === 'refunded';
+
+    if (!payment && !isOrderRefunded) {
+      return res.status(200).json({
+        success: true,
+        refund: { hasRefund: false },
+      });
+    }
+
+    let rzpRefund = null;
+    if (payment?.razorpayPaymentId && payment?.refundId) {
+      try {
+        rzpRefund = await razorpay.payments.fetchRefund(
+          payment.razorpayPaymentId,
+          payment.refundId
+        );
+      } catch (rzpErr) {
+        console.warn('[Razorpay] fetchRefund warning:', rzpErr?.error?.description || rzpErr.message);
+      }
+    } else if (payment?.razorpayPaymentId && isOrderRefunded) {
+      try {
+        const refundsList = await razorpay.payments.fetchMultipleRefund(payment.razorpayPaymentId);
+        const items = Array.isArray(refundsList?.items) ? refundsList.items : [];
+        if (items.length > 0) {
+          rzpRefund = items[0];
+          payment.refundId = rzpRefund.id;
+        }
+      } catch (rzpErr) {
+        console.warn('[Razorpay] fetchMultipleRefund warning:', rzpErr?.error?.description || rzpErr.message);
+      }
+    }
+
+    let refundStatus = payment?.refundStatus || (isOrderRefunded ? 'PROCESSED' : 'NONE');
+    let razorpayRefundStatus = rzpRefund?.status || (refundStatus === 'PROCESSED' ? 'processed' : 'pending');
+
+    if (rzpRefund?.status === 'processed' && payment && payment.refundStatus !== 'PROCESSED') {
+      payment.refundStatus = 'PROCESSED';
+      payment.status = 'REFUNDED';
+      await payment.save();
+      refundStatus = 'PROCESSED';
+    } else if (rzpRefund?.status === 'failed' && payment) {
+      payment.refundStatus = 'FAILED';
+      await payment.save();
+      refundStatus = 'FAILED';
+    } else if (rzpRefund?.status === 'pending') {
+      refundStatus = 'PENDING';
+    }
+
+    const methodRaw = String(payment?.method || order.paymentMethod || 'Card').toUpperCase();
+    const speed = rzpRefund?.speed_processed;
+    let estimatedTimeline = '5–7 business days (excluding bank holidays)';
+    if (speed === 'optimum') {
+      estimatedTimeline = 'Instant to 1 business day';
+    } else if (methodRaw.includes('UPI')) {
+      estimatedTimeline = '1–2 business days (usually within a few hours)';
+    } else if (methodRaw.includes('WALLET')) {
+      estimatedTimeline = 'Instant to 24 hours';
+    }
+
+    const rrn = rzpRefund?.acquirer_data?.rrn || rzpRefund?.acquirer_data?.arn || null;
+    const refundAmount =
+      rzpRefund?.amount != null
+        ? Number(rzpRefund.amount) / 100
+        : payment?.refundAmount || order.totalAmount || 0;
+
+    return res.status(200).json({
+      success: true,
+      refund: {
+        hasRefund: isOrderRefunded || refundStatus !== 'NONE',
+        orderId: order._id,
+        paymentStatus: order.paymentStatus,
+        refundStatus,
+        razorpayRefundStatus,
+        refundId: payment?.refundId || rzpRefund?.id || null,
+        rrn,
+        amount: refundAmount,
+        currency: payment?.currency || 'INR',
+        method: methodRaw,
+        destination: `Original ${methodRaw} / Bank Account`,
+        estimatedTimeline,
+        initiatedAt: payment?.updatedAt || order.updatedAt,
+        processedAt:
+          razorpayRefundStatus === 'processed'
+            ? rzpRefund?.created_at
+              ? new Date(rzpRefund.created_at * 1000).toISOString()
+              : payment?.updatedAt || order.updatedAt
+            : null,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [Razorpay] Refund status error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Record client-side Razorpay payment.failed event immediately
+ * POST /api/payments/failure
+ */
+exports.recordPaymentFailure = async (req, res) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      error_code,
+      error_description,
+      method,
+    } = req.body;
+    const userId = getUserId(req);
+
+    if (!razorpay_order_id) {
+      return res.status(400).json({ success: false, message: 'razorpay_order_id is required' });
+    }
+
+    const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id, userId });
+    if (!payment) {
+      return res.status(404).json({ success: false, message: 'Payment record not found' });
+    }
+
+    if (payment.status !== 'CAPTURED' && payment.status !== 'REFUNDED') {
+      payment.status = 'FAILED';
+      if (razorpay_payment_id) payment.razorpayPaymentId = razorpay_payment_id;
+      if (method) payment.method = method;
+      payment.errorCode = error_code || payment.errorCode;
+      payment.errorReason = error_description || 'Payment failed at gateway';
+      await payment.save();
+
+      await Order.updateOne(
+        { _id: payment.orderId, paymentStatus: { $ne: 'Paid' } },
+        { $set: { paymentStatus: 'Failed' } }
+      );
+    }
+
+    return res.status(200).json({ success: true, message: 'Payment failure recorded' });
+  } catch (error) {
+    console.error('❌ [Razorpay] Record Failure Error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 exports.sendPaymentLink = async (req, res) => {
   try {

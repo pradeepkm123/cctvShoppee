@@ -241,8 +241,8 @@ function Navbar() {
     ? typeof wishlistCount === 'number'
       ? wishlistCount
       : Array.isArray(wishlist)
-      ? wishlist.length
-      : 0
+        ? wishlist.length
+        : 0
     : 0;
 
   const cartCountToShow = isLoggedIn()
@@ -353,6 +353,9 @@ function Navbar() {
           box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
         }
         .cctv-navbar-top {
+          min-height: 140px;
+          display: flex;
+          align-items: center;
           padding: 12px 0;
         }
         .cctv-nav-pill {
@@ -366,7 +369,7 @@ function Navbar() {
           border: 1px solid rgba(255, 255, 255, 0.14);
           color: #FFFFFF;
           text-decoration: none;
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
           cursor: pointer;
           transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -411,6 +414,7 @@ function Navbar() {
         .cctv-navbar-bottom {
           background-color: #3D3D3D;
           border-top: 1px solid rgba(255, 255, 255, 0.12);
+          min-height: 55px;
         }
         .cctv-menu-list {
           display: flex;
@@ -428,7 +432,7 @@ function Navbar() {
           gap: 5px;
           padding: 11px 13px;
           color: #F1F5F9;
-          font-size: 13.5px;
+          font-size: 16.5px;
           font-weight: 600;
           text-decoration: none;
           border-bottom: 2px solid transparent;
@@ -696,7 +700,7 @@ function Navbar() {
         </div>
 
         {/* Desktop Category & Navigation Bar */}
-        <div className="cctv-navbar-bottom d-none d-lg-block">
+        <div className="cctv-navbar-bottom d-none d-lg-flex align-items-center">
           <div className="container">
             <nav aria-label="Main navigation">
               <ul className="cctv-menu-list">

@@ -72,7 +72,12 @@ exports.markAsRead = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Notification not found' });
     }
 
-    return res.status(200).json({ success: true, notification });
+    const unreadCount = await Notification.countDocuments({
+      $or: [{ userId }, { recipient: userId }],
+      isRead: false,
+    });
+
+    return res.status(200).json({ success: true, notification, unreadCount });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -89,7 +94,7 @@ exports.markAllAsRead = async (req, res) => {
       },
       { isRead: true, readAt: new Date() }
     );
-    return res.status(200).json({ success: true, message: 'All notifications marked as read' });
+    return res.status(200).json({ success: true, message: 'All notifications marked as read', unreadCount: 0 });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -108,7 +113,12 @@ exports.deleteNotification = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Notification not found' });
     }
 
-    return res.status(200).json({ success: true, message: 'Notification deleted' });
+    const unreadCount = await Notification.countDocuments({
+      $or: [{ userId }, { recipient: userId }],
+      isRead: false,
+    });
+
+    return res.status(200).json({ success: true, message: 'Notification deleted', unreadCount });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import './Orders.css';
 import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
 import OrderFilter from '../Components/OrderFilter';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   SwipeableList,
   SwipeableListItem,
@@ -14,13 +14,50 @@ import {
 import 'react-swipeable-list/dist/styles.css';
 import { toast } from 'react-toastify';
 
+const STATUS_KEY_TO_VALUE = {
+  onTheWay: ['ontheway', 'onway', 'on_the_way', 'arriving', 'shipped', 'created', 'confirmed', 'allocated', 'packed', 'shipmentcreated', 'itemouttodelivery'],
+  delivered: ['delivered', 'completed'],
+  cancelled: ['cancelled', 'canceled'],
+  returnRequested: ['returnrequested', 'return_requested', 'return requested', 'returnapproved', 'returncompleted'],
+};
+
+const normalizeStatus = (s = '') => s.toString().toLowerCase().replace(/\s+/g, '');
+
+const getOrderStatusBadge = (status = '') => {
+  const norm = normalizeStatus(status);
+  if (norm.includes('delivered') || norm.includes('completed')) {
+    return { bg: '#DCFCE7', color: '#15803D', dot: '#16A34A' };
+  }
+  if (norm.includes('cancelled') || norm.includes('canceled') || norm.includes('rejected')) {
+    return { bg: '#FEE2E2', color: '#B91C1C', dot: '#DC2626' };
+  }
+  if (norm.includes('return')) {
+    return { bg: '#FEF3C7', color: '#B45309', dot: '#D97706' };
+  }
+  if (norm.includes('confirmed') || norm.includes('shipped') || norm.includes('packed')) {
+    return { bg: '#DBEAFE', color: '#1D4ED8', dot: '#2563EB' };
+  }
+  return { bg: '#EEF2FF', color: '#4338CA', dot: '#4F46E5' };
+};
+
+const getPaymentBadge = (paymentStatus = '') => {
+  const p = String(paymentStatus || '').toLowerCase();
+  if (p === 'paid') return { bg: '#DCFCE7', color: '#15803D', label: 'Paid' };
+  if (p === 'refunded') return { bg: '#E0E7FF', color: '#4338CA', label: 'Refunded' };
+  if (p === 'failed') return { bg: '#FEE2E2', color: '#B91C1C', label: 'Payment Failed' };
+  if (p === 'cancelled') return { bg: '#F1F5F9', color: '#475569', label: 'Cancelled' };
+  return { bg: '#FEF3C7', color: '#B45309', label: paymentStatus || 'Pending' };
+};
+
 function Order() {
   const [orders, setOrders] = useState([]);
   const [filteredOrders, setFilteredOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [quickTab, setQuickTab] = useState('all');
   const [categoriesById, setCategoriesById] = useState({});
   const [filters, setFilters] = useState({
     status: {
@@ -41,30 +78,6 @@ function Order() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
   const navigate = useNavigate();
-
-  // Helper: Get CSS class for status badge
-  const getStatusClass = (status) => {
-    const normalizedStatus = normalizeStatus(status);
-    if (normalizedStatus.includes('delivered') || normalizedStatus.includes('completed')) {
-      return 'status-completed';
-    } else if (normalizedStatus.includes('created') || normalizedStatus.includes('on_the_way') || normalizedStatus.includes('ontheway')) {
-      return 'status-created';
-    } else if (normalizedStatus.includes('cancelled') || normalizedStatus.includes('canceled')) {
-      return 'status-cancelled';
-    }
-    return 'status-default';
-  };
-
-  // Helper: Normalize status string
-  const normalizeStatus = (s = '') => s.toString().toLowerCase().replace(/\s+/g, '');
-
-  // Helper: Map status keys to possible values
-  const statusKeyToValue = {
-    onTheWay: ['ontheway', 'onway', 'on_the_way', 'arriving', 'shipped'],
-    delivered: ['delivered', 'completed'],
-    cancelled: ['cancelled', 'canceled'],
-    returnRequested: ['returnrequested', 'return_requested', 'return requested'],
-  };
 
   // Helper: Get newest timeline description
   const getStatusDescription = (order) => {
@@ -88,19 +101,22 @@ function Order() {
   const getYear = (isoDate) => new Date(isoDate).getFullYear();
 
   // Helper: Resolve category name
-  const resolveCategoryName = (product) => {
-    const cat = product?.category ?? product?.categoryName;
-    if (!cat) return '';
-    if (typeof cat === 'string') {
-      if (categoriesById[cat]) return categoriesById[cat];
-      return cat;
-    }
-    if (typeof cat === 'object') {
-      if (cat.name) return String(cat.name);
-      if (cat._id && categoriesById[cat._id]) return categoriesById[cat._id];
-    }
-    return '';
-  };
+  const resolveCategoryName = useCallback(
+    (product) => {
+      const cat = product?.category ?? product?.categoryName;
+      if (!cat) return '';
+      if (typeof cat === 'string') {
+        if (categoriesById[cat]) return categoriesById[cat];
+        return cat;
+      }
+      if (typeof cat === 'object') {
+        if (cat.name) return String(cat.name);
+        if (cat._id && categoriesById[cat._id]) return categoriesById[cat._id];
+      }
+      return '';
+    },
+    [categoriesById]
+  );
 
   // Fetch orders
   useEffect(() => {
@@ -112,6 +128,7 @@ function Order() {
         return;
       }
       try {
+        setLoading(true);
         const response = await axios.get('https://cctvshoppee.onrender.com/api/orders', {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -120,6 +137,8 @@ function Order() {
       } catch (err) {
         console.error('Error fetching orders:', err.response ? err.response.data : err.message);
         setError(err.response?.data?.message || 'Failed to fetch orders');
+      } finally {
+        setLoading(false);
       }
     };
     fetchOrders();
@@ -188,6 +207,14 @@ function Order() {
   const visibleOrders = useMemo(() => {
     let result = [...orders];
 
+    // Quick tab filter
+    if (quickTab !== 'all') {
+      result = result.filter((order) => {
+        const norm = normalizeStatus(order.status);
+        return STATUS_KEY_TO_VALUE[quickTab]?.some((needle) => norm.includes(needle));
+      });
+    }
+
     // Status filters
     const selectedStatusKeys = Object.entries(filters.status)
       .filter(([, checked]) => checked)
@@ -196,7 +223,7 @@ function Order() {
       result = result.filter((order) => {
         const norm = normalizeStatus(order.status);
         return selectedStatusKeys.some((key) =>
-          statusKeyToValue[key]?.some((needle) => norm.includes(needle))
+          STATUS_KEY_TO_VALUE[key]?.some((needle) => norm.includes(needle))
         );
       });
     }
@@ -259,7 +286,7 @@ function Order() {
     }
 
     return result;
-  }, [orders, filters, debouncedSearch, categoriesById]);
+  }, [orders, filters, debouncedSearch, quickTab, resolveCategoryName]);
 
   // Update filtered orders
   useEffect(() => {
@@ -303,181 +330,536 @@ function Order() {
   };
 
   return (
-    <div>
+    <div style={{ backgroundColor: '#F1F3F6', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
-      <div className="container-fluid">
-        <div className="breadcrumb-section">
-          <nav className="breadcrumb-nav">
-            <a href="#">Home</a>
-            <a href="#">My Account</a>
-            <span className="current">My Orders</span>
+      <main style={{ flex: 1, paddingBottom: '40px' }}>
+        <div className="container" style={{ maxWidth: '1360px', paddingTop: '16px' }}>
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+              color: '#64748B',
+              marginBottom: '14px',
+            }}
+          >
+            <Link to="/" style={{ color: '#64748B', textDecoration: 'none' }}>Home</Link>
+            <i className="las la-angle-right" style={{ fontSize: '11px' }}></i>
+            <Link to="/account" style={{ color: '#64748B', textDecoration: 'none' }}>My Account</Link>
+            <i className="las la-angle-right" style={{ fontSize: '11px' }}></i>
+            <span style={{ color: '#0F172A', fontWeight: 600 }}>My Orders</span>
           </nav>
-        </div>
-        <button className="filter-toggle" onClick={toggleFilters}>
-          <i className="fas fa-filter" /> Filters
-        </button>
-        <div className="main-container mb-3">
-          {/* Left filter panel */}
-          <div className="sidebar-area" style={{ display: showFilters ? 'block' : undefined }}>
-            <div className="filter-header-row mb-3 d-flex justify-content-between align-items-center">
-              <span className="fw-bold">Active Filters</span>
-              <button className="btn btn-sm btn-link p-0 text-primary fw-bold" onClick={resetAllFilters}>
-                CLEAR ALL
-              </button>
+
+          {/* Mobile Filter Toggle */}
+          <button className="filter-toggle mb-3" onClick={toggleFilters}>
+            <i className="las la-filter me-1" /> Filters
+          </button>
+
+          <div className="main-container mb-3" style={{ gap: '20px' }}>
+            {/* Left Filter Sidebar */}
+            <div
+              className="sidebar-area"
+              style={{
+                display: showFilters ? 'block' : undefined,
+                backgroundColor: '#FFFFFF',
+                borderRadius: '12px',
+                border: '1px solid #E2E8F0',
+                padding: '18px',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div className="filter-header-row mb-3 d-flex justify-content-between align-items-center">
+                <span className="fw-bold" style={{ color: '#0F172A', fontSize: '14px' }}>Filters</span>
+                <button
+                  className="btn btn-sm btn-link p-0 fw-bold"
+                  style={{ color: '#2874F0', textDecoration: 'none', fontSize: '12px' }}
+                  onClick={() => {
+                    resetAllFilters();
+                    setQuickTab('all');
+                  }}
+                >
+                  CLEAR ALL
+                </button>
+              </div>
+              <OrderFilter filters={filters} onFilterChange={handleFilterChange} />
             </div>
-            <OrderFilter filters={filters} onFilterChange={handleFilterChange} />
-          </div>
-          <div className="content-area">
-            <div className="search-section">
-              <form
-                className="search-container"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setDebouncedSearch(search.trim().toLowerCase());
+
+            {/* Right Orders Content */}
+            <div className="content-area" style={{ flex: 1, minWidth: 0 }}>
+              {/* Header + Search + Quick Tabs Card */}
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: '12px',
+                  border: '1px solid #E2E8F0',
+                  padding: '18px 20px',
+                  marginBottom: '16px',
+                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 }}
               >
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Search by Product, Brand, Category, Order ID or Status"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <button
-                  className="search-button"
-                  type="submit"
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    marginBottom: '14px',
+                  }}
                 >
-                  <i className="las la-search"></i>
-                  Search Orders
-                </button>
-              </form>
-            </div>
-            <div className="orders-container">
-              {error ? (
-                <p style={{ color: 'red' }}>Error: {error}</p>
-              ) : currentItems.length > 0 ? (
-                <SwipeableList>
-                  {currentItems.flatMap((order) =>
-                    (order.items || []).map((item, index) => {
-                      const p = item.productId || {};
-                      const catName = resolveCategoryName(p);
-                      const brandName = p?.brand?.name || p?.brand || '';
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0F172A' }}>
+                      My Orders
+                    </h1>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        backgroundColor: '#EFF6FF',
+                        color: '#2874F0',
+                        borderRadius: '999px',
+                        padding: '3px 10px',
+                      }}
+                    >
+                      {filteredOrders.length} {filteredOrders.length === 1 ? 'order' : 'orders'}
+                    </span>
+                  </div>
 
-                      const trailingActions = () => (
-                        <TrailingActions>
-                          <SwipeAction
-                            destructive={true}
-                            onClick={() => handleDeleteOrder(order._id)}
-                          >
-                            <div style={{ backgroundColor: '#EF4444', color: 'white', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '0 25px', cursor: 'pointer', height: '100%', borderRadius: '12px', marginLeft: '10px' }}>
-                              <i className="las la-trash-alt" style={{ fontSize: '28px', marginBottom: '4px' }}></i>
-                              <span style={{ fontSize: '13px', fontWeight: '500' }}>Delete</span>
-                            </div>
-                          </SwipeAction>
-                        </TrailingActions>
-                      );
-
+                  {/* Quick Status Tabs */}
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {[
+                      { id: 'all', label: 'All Orders' },
+                      { id: 'onTheWay', label: 'Active' },
+                      { id: 'delivered', label: 'Delivered' },
+                      { id: 'cancelled', label: 'Cancelled' },
+                      { id: 'returnRequested', label: 'Returns' },
+                    ].map((tab) => {
+                      const active = quickTab === tab.id;
                       return (
-                        <SwipeableListItem
-                          key={`${order._id}-${index}`}
-                          trailingActions={trailingActions()}
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setQuickTab(tab.id)}
+                          style={{
+                            border: active ? '1px solid #2874F0' : '1px solid #E2E8F0',
+                            backgroundColor: active ? '#EFF6FF' : '#FFFFFF',
+                            color: active ? '#2874F0' : '#475569',
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                            padding: '5px 12px',
+                            borderRadius: '999px',
+                            cursor: 'pointer',
+                          }}
                         >
-                          <div
-                            className="order-item"
-                            style={{ width: '100%', cursor: 'pointer' }}
-                            onClick={() => handleOrderClick(order._id)}
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Search Input */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setDebouncedSearch(search.trim().toLowerCase());
+                  }}
+                  style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}
+                >
+                  <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
+                    <i
+                      className="las la-search"
+                      style={{
+                        position: 'absolute',
+                        left: '14px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        color: '#94A3B8',
+                        fontSize: '18px',
+                      }}
+                    ></i>
+                    <input
+                      type="text"
+                      placeholder="Search by Product, Brand, Category, Order ID or Status..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      style={{
+                        width: '100%',
+                        height: '42px',
+                        padding: '0 14px 0 40px',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        fontSize: '13.5px',
+                        color: '#0F172A',
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    style={{
+                      height: '42px',
+                      padding: '0 20px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#2874F0',
+                      color: '#FFFFFF',
+                      fontSize: '13.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <i className="las la-search"></i>
+                    Search Orders
+                  </button>
+                </form>
+              </div>
+
+              {/* Orders List */}
+              <div>
+                {loading ? (
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      padding: '48px 20px',
+                      textAlign: 'center',
+                      color: '#64748B',
+                    }}
+                  >
+                    Loading your orders...
+                  </div>
+                ) : error ? (
+                  <div
+                    style={{
+                      backgroundColor: '#FEF2F2',
+                      borderRadius: '12px',
+                      border: '1px solid #FECACA',
+                      padding: '20px',
+                      color: '#B91C1C',
+                    }}
+                  >
+                    Error: {error}
+                  </div>
+                ) : currentItems.length > 0 ? (
+                  <SwipeableList>
+                    {currentItems.flatMap((order) =>
+                      (order.items || []).map((item, index) => {
+                        const p = item.productId || {};
+                        const catName = resolveCategoryName(p);
+                        const brandName = p?.brand?.name || p?.brand || '';
+                        const statusStyle = getOrderStatusBadge(order.status);
+                        const payBadge = getPaymentBadge(order.paymentStatus);
+
+                        const trailingActions = () => (
+                          <TrailingActions>
+                            <SwipeAction
+                              destructive={true}
+                              onClick={() => handleDeleteOrder(order._id)}
+                            >
+                              <div
+                                style={{
+                                  backgroundColor: '#EF4444',
+                                  color: 'white',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  padding: '0 25px',
+                                  cursor: 'pointer',
+                                  height: '100%',
+                                  borderRadius: '12px',
+                                  marginLeft: '10px',
+                                }}
+                              >
+                                <i className="las la-trash-alt" style={{ fontSize: '26px', marginBottom: '4px' }}></i>
+                                <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Delete</span>
+                              </div>
+                            </SwipeAction>
+                          </TrailingActions>
+                        );
+
+                        return (
+                          <SwipeableListItem
+                            key={`${order._id}-${index}`}
+                            trailingActions={trailingActions()}
                           >
-                            <div className="product-image">
-                              <img
-                                src={fileUrl(p?.image)}
-                                alt={p?.name || 'Product'}
-                                style={{ width: '60px', height: 'auto' }}
-                                onError={(e) => (e.currentTarget.src = '/no-image.png')}
-                              />
-                            </div>
-                            <div className="order-content">
-                              <div className="product-details">
-                                <div className="product-title">{p?.name || 'Unknown Product'}</div>
-                                <div className="product-color">
-                                  {brandName && (
-                                    <span style={{ marginRight: 8 }}>
-                                      <strong>Brand:</strong> {brandName}
-                                    </span>
-                                  )}
-                                  {catName && (
-                                    <span>
-                                      <strong>Category:</strong> {catName}
-                                    </span>
-                                  )}
+                            <div
+                              onClick={() => handleOrderClick(order._id)}
+                              style={{
+                                width: '100%',
+                                backgroundColor: '#FFFFFF',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: '12px',
+                                marginBottom: '12px',
+                                overflow: 'hidden',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
+                                transition: 'box-shadow 0.18s ease, border-color 0.18s ease',
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.boxShadow = '0 8px 20px rgba(15, 23, 42, 0.08)';
+                                e.currentTarget.style.borderColor = '#BFDBFE';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.boxShadow = '0 2px 6px rgba(15, 23, 42, 0.04)';
+                                e.currentTarget.style.borderColor = '#E2E8F0';
+                              }}
+                            >
+                              {/* Card Top Meta Bar */}
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  flexWrap: 'wrap',
+                                  gap: '8px',
+                                  padding: '10px 18px',
+                                  backgroundColor: '#F8FAFC',
+                                  borderBottom: '1px solid #F1F5F9',
+                                  fontSize: '12px',
+                                  color: '#64748B',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                                  <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                                    Order #{String(order._id || '').slice(-8).toUpperCase()}
+                                  </span>
+                                  <span>
+                                    Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      year: 'numeric',
+                                    })}
+                                  </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <span
+                                    style={{
+                                      backgroundColor: payBadge.bg,
+                                      color: payBadge.color,
+                                      fontSize: '11px',
+                                      fontWeight: 700,
+                                      padding: '2px 9px',
+                                      borderRadius: '999px',
+                                    }}
+                                  >
+                                    {payBadge.label}
+                                  </span>
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      backgroundColor: statusStyle.bg,
+                                      color: statusStyle.color,
+                                      fontSize: '11.5px',
+                                      fontWeight: 700,
+                                      padding: '3px 10px',
+                                      borderRadius: '999px',
+                                    }}
+                                  >
+                                    <span
+                                      style={{
+                                        width: '6px',
+                                        height: '6px',
+                                        borderRadius: '50%',
+                                        backgroundColor: statusStyle.dot,
+                                      }}
+                                    />
+                                    {order.status}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Card Main Body */}
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '16px',
+                                  padding: '16px 18px',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: '240px' }}>
+                                  <div
+                                    style={{
+                                      width: '76px',
+                                      height: '76px',
+                                      borderRadius: '10px',
+                                      backgroundColor: '#F8FAFC',
+                                      border: '1px solid #F1F5F9',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      padding: '6px',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <img
+                                      src={fileUrl(p?.image)}
+                                      alt={p?.name || 'Product'}
+                                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                                      onError={(e) => (e.currentTarget.src = '/no-image.png')}
+                                    />
+                                  </div>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div
+                                      style={{
+                                        fontSize: '14.5px',
+                                        fontWeight: 600,
+                                        color: '#0F172A',
+                                        marginBottom: '4px',
+                                        lineHeight: 1.35,
+                                      }}
+                                    >
+                                      {p?.name || 'Unknown Product'}
+                                    </div>
+                                    <div style={{ fontSize: '12.5px', color: '#64748B', marginBottom: '4px' }}>
+                                      {brandName && <span style={{ marginRight: 10 }}>Brand: <strong style={{ color: '#334155' }}>{brandName}</strong></span>}
+                                      {catName && <span style={{ marginRight: 10 }}>Category: <strong style={{ color: '#334155' }}>{catName}</strong></span>}
+                                      <span>Qty: <strong style={{ color: '#334155' }}>{item.quantity || 1}</strong></span>
+                                    </div>
+                                    <div style={{ fontSize: '12px', color: '#64748B' }}>
+                                      {getStatusDescription(order)}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '20px',
+                                    marginLeft: 'auto',
+                                  }}
+                                >
+                                  <div style={{ textAlign: 'right' }}>
+                                    <div style={{ fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>
+                                      ₹{Number(item.price || 0).toLocaleString('en-IN')}
+                                    </div>
+                                    {order.paymentMethod && (
+                                      <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                                        via {order.paymentMethod}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '4px',
+                                      color: '#2874F0',
+                                      fontSize: '13px',
+                                      fontWeight: 600,
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    View Details <i className="las la-angle-right"></i>
+                                  </span>
                                 </div>
                               </div>
                             </div>
-                            <div className="product-price">₹{item.price}</div>
-                            <div className="order-status">
-                              <div className={`status-badge ${getStatusClass(order.status)}`}>
-                                <span className="status-dot"></span>
-                                {order.status}
-                              </div>
-                              <div className="status-description">
-                                {getStatusDescription(order)}
-                              </div>
-                              <div className="order-date">  
-                                {new Date(order.createdAt).toLocaleDateString()}
-                              </div>
-                            </div>
-                          </div>
-                        </SwipeableListItem>
-                      );
-                    })
-                  )}
-                </SwipeableList>
-              ) : (
-                <p>No orders found.</p> 
-              )}
-            </div>
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="pagination-container mt-3">
-                <nav aria-label="Page navigation">
-                  <ul className="pagination justify-content-end">
-                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </button>
-                    </li>
-                    {Array.from({ length: totalPages }, (_, i) => (
-                      <li
-                        key={i + 1}
-                        className={`page-item ${currentPage === i + 1 ? 'active' : ''}`}
-                      >
+                          </SwipeableListItem>
+                        );
+                      })
+                    )}
+                  </SwipeableList>
+                ) : (
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '12px',
+                      border: '1px solid #E2E8F0',
+                      padding: '48px 20px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <i className="las la-box-open" style={{ fontSize: '44px', color: '#94A3B8', marginBottom: '10px' }}></i>
+                    <h5 style={{ color: '#0F172A', fontWeight: 700, marginBottom: '6px' }}>No orders found</h5>
+                    <p style={{ color: '#64748B', fontSize: '13.5px', marginBottom: '16px' }}>
+                      Try adjusting your search or filter criteria, or explore our CCTV cameras.
+                    </p>
+                    <Link
+                      to="/product"
+                      style={{
+                        display: 'inline-block',
+                        backgroundColor: '#2874F0',
+                        color: '#FFFFFF',
+                        padding: '9px 20px',
+                        borderRadius: '8px',
+                        fontSize: '13.5px',
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Shop Cameras
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="pagination-container mt-3">
+                  <nav aria-label="Page navigation">
+                    <ul className="pagination justify-content-end" style={{ gap: '4px' }}>
+                      <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                         <button
                           className="page-link"
-                          onClick={() => setCurrentPage(i + 1)}
+                          style={{ borderRadius: '8px' }}
+                          onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                          disabled={currentPage === 1}
                         >
-                          {i + 1}
+                          Previous
                         </button>
                       </li>
-                    ))}
-                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                        disabled={currentPage === totalPages}
-                      >
-                        Next
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              </div>
-            )}
+                      {Array.from({ length: totalPages }, (_, i) => (
+                        <li
+                          key={i + 1}
+                          className={`page-item ${currentPage === i + 1 ? 'active' : ''}`}
+                        >
+                          <button
+                            className="page-link"
+                            style={{
+                              borderRadius: '8px',
+                              backgroundColor: currentPage === i + 1 ? '#2874F0' : '#FFFFFF',
+                              borderColor: currentPage === i + 1 ? '#2874F0' : '#E2E8F0',
+                              color: currentPage === i + 1 ? '#FFFFFF' : '#334155',
+                            }}
+                            onClick={() => setCurrentPage(i + 1)}
+                          >
+                            {i + 1}
+                          </button>
+                        </li>
+                      ))}
+                      <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                        <button
+                          className="page-link"
+                          style={{ borderRadius: '8px' }}
+                          onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                          disabled={currentPage === totalPages}
+                        >
+                          Next
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );
