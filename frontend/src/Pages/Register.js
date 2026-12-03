@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import AuthLayout from '../Components/AuthLayout';
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -67,8 +68,8 @@ function Register() {
         });
 
         if (response.data === 'User registered') {
-          toast.success('Registration successful!');
-         //  navigate('/login');
+          toast.success('Registration successful! Redirecting to login...');
+          setTimeout(() => navigate('/login'), 1200);
         }
       } catch (error) {
         if (error.response && error.response.data) {
@@ -90,62 +91,192 @@ function Register() {
     setShowConfirmPassword(!showConfirmPassword);
   };
 
+  const inputStyle = {
+    height: '42px',
+    borderRadius: '10px',
+    border: '1px solid #CBD5E1',
+    fontSize: '13.5px',
+    padding: '0 14px',
+  };
+
+  const labelStyle = {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#334155',
+    marginBottom: '5px',
+  };
+
   return (
-    <div className="container pt-200">
-      <div className="row justify-content-center">
-        <div className="col-md-6">
-          <div className="tp-login-wrapper">
-            <div className="tp-login-top text-center mb-30">
-              <h3 className="tp-login-title">Register</h3>
-              <p>Already have an account? <span><Link to="/login">Login</Link></span></p>
+    <AuthLayout
+      panelTitle="Create Your CCTV Shoppee Account"
+      panelSubtitle="Join thousands of customers across India for fast checkout, order tracking, and exclusive security deals."
+    >
+      <div style={{ marginBottom: '20px' }}>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+          Create Account
+        </h1>
+        <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
+          Already have an account?{' '}
+          <Link to="/login" style={{ color: '#2874F0', fontWeight: 600, textDecoration: 'none' }}>
+            Sign in
+          </Link>
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <div className="row g-3">
+          <div className="col-md-6">
+            <label htmlFor="name" className="form-label" style={labelStyle}>Full Name *</label>
+            <input
+              type="text"
+              className="form-control"
+              id="name"
+              placeholder="Enter your name"
+              value={formData.name}
+              onChange={handleChange}
+              style={inputStyle}
+              required
+            />
+          </div>
+          <div className="col-md-6">
+            <label htmlFor="mobileNo" className="form-label" style={labelStyle}>Mobile Number *</label>
+            <input
+              type="text"
+              className="form-control"
+              id="mobileNo"
+              placeholder="10-digit mobile number"
+              value={formData.mobileNo}
+              onChange={handleChange}
+              style={inputStyle}
+              required
+            />
+          </div>
+          <div className="col-12">
+            <label htmlFor="email" className="form-label" style={labelStyle}>Email Address *</label>
+            <input
+              type="email"
+              className={`form-control ${errors.email ? 'is-invalid' : ''}`}
+              id="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              style={inputStyle}
+              required
+            />
+            {errors.email && <div className="invalid-feedback">{errors.email}</div>}
+          </div>
+          <div className="col-md-6">
+            <label htmlFor="password" className="form-label" style={labelStyle}>Password *</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                className={`form-control ${errors.password ? 'is-invalid' : ''}`}
+                id="password"
+                placeholder="Min 8 chars + special char"
+                value={formData.password}
+                onChange={handleChange}
+                style={{ ...inputStyle, paddingRight: '40px' }}
+                required
+              />
+              <button
+                type="button"
+                onClick={togglePasswordVisibility}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#64748B',
+                  fontSize: '18px',
+                  cursor: 'pointer',
+                }}
+              >
+                <i className={showPassword ? 'las la-eye-slash' : 'las la-eye'}></i>
+              </button>
             </div>
-            <div className="tp-login-option">
-              <form onSubmit={handleSubmit}>
-                <div className="mb-3 tp-login-input-wrapper">
-                  <label htmlFor="name" className="form-label">Name</label>
-                  <input type="text" className="form-control" id="name" value={formData.name} onChange={handleChange} required />
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="mobileNo" className="form-label">Mobile No</label>
-                  <input type="text" className="form-control" id="mobileNo" value={formData.mobileNo} onChange={handleChange} required />
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="email" className="form-label">Email</label>
-                  <input type="email" className={`form-control ${errors.email ? 'is-invalid' : ''}`} id="email" value={formData.email} onChange={handleChange} required />
-                  {errors.email && <div className="invalid-feedback">{errors.email}</div>}
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="password" className="form-label">Password</label>
-                  <div className="input-group">
-                    <input type={showPassword ? "text" : "password"} className={`form-control ${errors.password ? 'is-invalid' : ''}`} id="password" value={formData.password} onChange={handleChange} required />
-                    <button type="button" className="btn btn-outline-secondary" onClick={togglePasswordVisibility}>
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
-                    {errors.password && <div className="invalid-feedback">{errors.password}</div>}
-                  </div>
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="confirmPassword" className="form-label">Confirm Password</label>
-                  <div className="input-group">
-                    <input type={showConfirmPassword ? "text" : "password"} className={`form-control ${errors.confirmPassword ? 'is-invalid' : ''}`} id="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required />
-                    <button type="button" className="btn btn-outline-secondary" onClick={toggleConfirmPasswordVisibility}>
-                      {showConfirmPassword ? 'Hide' : 'Show'}
-                    </button>
-                    {errors.confirmPassword && <div className="invalid-feedback">{errors.confirmPassword}</div>}
-                  </div>
-                </div>
-                <div className="mb-3 form-check">
-                  <input type="checkbox" className="form-check-input" id="agreeTerms" checked={formData.agreeTerms} onChange={handleChange} required />
-                  <label className="form-check-label" htmlFor="agreeTerms">I agree to the Terms and Conditions</label>
-                </div>
-                <button type="submit" className="btn btn-primary w-100">Register</button>
-              </form>
+            {errors.password && <div className="invalid-feedback d-block">{errors.password}</div>}
+          </div>
+          <div className="col-md-6">
+            <label htmlFor="confirmPassword" className="form-label" style={labelStyle}>Confirm Password *</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                className={`form-control ${errors.confirmPassword ? 'is-invalid' : ''}`}
+                id="confirmPassword"
+                placeholder="Re-enter password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                style={{ ...inputStyle, paddingRight: '40px' }}
+                required
+              />
+              <button
+                type="button"
+                onClick={toggleConfirmPasswordVisibility}
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#64748B',
+                  fontSize: '18px',
+                  cursor: 'pointer',
+                }}
+              >
+                <i className={showConfirmPassword ? 'las la-eye-slash' : 'las la-eye'}></i>
+              </button>
+            </div>
+            {errors.confirmPassword && <div className="invalid-feedback d-block">{errors.confirmPassword}</div>}
+          </div>
+          <div className="col-12">
+            <div className="form-check">
+              <input
+                type="checkbox"
+                className="form-check-input"
+                id="agreeTerms"
+                checked={formData.agreeTerms}
+                onChange={handleChange}
+                required
+              />
+              <label className="form-check-label" htmlFor="agreeTerms" style={{ fontSize: '12.5px', color: '#475569' }}>
+                I agree to the{' '}
+                <Link to="/term-conditions" style={{ color: '#2874F0', textDecoration: 'none', fontWeight: 600 }}>
+                  Terms &amp; Conditions
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy-policy" style={{ color: '#2874F0', textDecoration: 'none', fontWeight: 600 }}>
+                  Privacy Policy
+                </Link>
+              </label>
             </div>
           </div>
+          <div className="col-12">
+            <button
+              type="submit"
+              style={{
+                height: '44px',
+                borderRadius: '10px',
+                backgroundColor: '#2874F0',
+                border: 'none',
+                color: '#FFFFFF',
+                fontSize: '14.5px',
+                fontWeight: 700,
+                width: '100%',
+                cursor: 'pointer',
+              }}
+            >
+              Create Account
+            </button>
+          </div>
         </div>
-      </div>
-      <ToastContainer />
-    </div>
+      </form>
+      <ToastContainer position="bottom-right" autoClose={2500} />
+    </AuthLayout>
   );
 }
 

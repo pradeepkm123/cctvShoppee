@@ -358,12 +358,17 @@ function Order() {
             <i className="las la-filter me-1" /> Filters
           </button>
 
-          <div className="main-container mb-3" style={{ gap: '20px' }}>
-            {/* Left Filter Sidebar */}
+          <div className="main-container mb-3" style={{ gap: '20px', alignItems: 'flex-start', overflow: 'visible' }}>
+            {/* Left Filter Sidebar (Fixed/Sticky while Right Side Scrolls) */}
             <div
               className="sidebar-area"
               style={{
                 display: showFilters ? 'block' : undefined,
+                position: 'sticky',
+                top: '216px',
+                alignSelf: 'flex-start',
+                maxHeight: 'calc(100vh - 232px)',
+                overflowY: 'auto',
                 backgroundColor: '#FFFFFF',
                 borderRadius: '12px',
                 border: '1px solid #E2E8F0',

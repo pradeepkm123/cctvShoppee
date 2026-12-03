@@ -407,6 +407,7 @@ import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import AuthLayout from './AuthLayout';
 
 // ====== CONFIG ======
 const API_BASE = 'https://cctvshoppee.onrender.com/api';
@@ -636,222 +637,309 @@ function Login() {
     return () => clearTimeout(t);
   }, [otpTimer, showOTP]);
 
+  const inputStyle = {
+    height: '44px',
+    borderRadius: '10px',
+    border: '1px solid #CBD5E1',
+    fontSize: '14px',
+    padding: '0 14px',
+  };
+
+  const labelStyle = {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#334155',
+    marginBottom: '6px',
+  };
+
+  const primaryBtnStyle = {
+    height: '44px',
+    borderRadius: '10px',
+    backgroundColor: '#2874F0',
+    border: 'none',
+    color: '#FFFFFF',
+    fontSize: '14.5px',
+    fontWeight: 700,
+    width: '100%',
+    cursor: 'pointer',
+  };
+
+  const panelTitle = !showForgotPassword
+    ? 'Welcome Back to CCTV Shoppee'
+    : 'Recover Your Account Safely';
+
+  const panelSubtitle = !showForgotPassword
+    ? 'Sign in to track your CCTV orders, manage your wishlist, and check live Razorpay refund updates.'
+    : 'Verify your identity via OTP to reset your password and regain instant access to your account.';
+
   return (
-    <div className="container pt-200" style={{ maxWidth: '1140px' }}>
-      <div className="row justify-content-center">
-        <div className="col-md-6">
-          <div className="tp-login-wrapper">
-            {!showForgotPassword ? (
-              <>
-                <div className="tp-login-top text-center mb-30">
-                  <h3 className="tp-login-title">Login</h3>
-                  <p>
-                    Don’t have an account?{' '}
-                    <span><Link to="/register">Register here!</Link></span>
-                  </p>
-                </div>
-                <form onSubmit={handleSubmit} noValidate>
-                  <div className="mb-3">
-                    <label htmlFor="mobileNo" className="form-label">Mobile No / Email ID</label>
-                    <input
-                      type="text"
-                      className={`form-control ${errors.mobileNo ? 'is-invalid' : ''}`}
-                      id="mobileNo"
-                      placeholder="Enter 10-digit mobile number or email ID"
-                      value={formData.mobileNo}
-                      onChange={handleChange}
-                      required
-                    />
-                    {errors.mobileNo && <div className="invalid-feedback">{errors.mobileNo}</div>}
-                  </div>
-
-                  <div className="mb-3">
-                    <label htmlFor="password" className="form-label">Password</label>
-                    <div className="input-group has-validation">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        className={`form-control ${errors.password ? 'is-invalid' : ''}`}
-                        id="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={togglePasswordVisibility}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? 'Hide' : 'Show'}
-                      </button>
-                      {errors.password && (
-                        <div className="invalid-feedback d-block">{errors.password}</div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="d-flex justify-content-end mb-3">
-                    <button
-                      type="button"
-                      className="btn btn-link"
-                      onClick={handleForgotPassword}
-                    >
-                      Forgot Password?
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn btn-primary w-100"
-                    disabled={submitting}
-                  >
-                    {submitting ? 'Logging in...' : 'Login'}
-                  </button>
-                </form>
-              </>
-            ) : !showOTP ? (
-              <>
-                <div className="tp-login-top text-center mb-30">
-                  <h3 className="tp-login-title">Forgot Password</h3>
-                  <p>Enter your email or mobile number to receive an OTP</p>
-                </div>
-                <form onSubmit={(e) => e.preventDefault()}>
-                  <div className="mb-3">
-                    <label htmlFor="email" className="form-label">Email / Mobile No</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      id="email"
-                      placeholder="Enter registered email or 10-digit mobile number"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  <button type="button" className="btn btn-primary w-100" onClick={handleGetOTP}>
-                    Get OTP
-                  </button>
-                  <div className="text-center mt-3">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm"
-                      onClick={() => setShowForgotPassword(false)}
-                    >
-                      Back to Login
-                    </button>
-                  </div>
-                </form>
-              </>
-            ) : !showResetPassword ? (
-              <>
-                <div className="tp-login-top text-center mb-30">
-                  <h3 className="tp-login-title">Verify OTP</h3>
-                  <p>Enter the OTP sent to your email or WhatsApp</p>
-                </div>
-                <form onSubmit={(e) => e.preventDefault()}>
-                  <div className="mb-3">
-                    <label htmlFor="otp" className="form-label">OTP</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      id="otp"
-                      placeholder="Enter 4-digit OTP"
-                      value={formData.otp}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <button
-                      type="button"
-                      className="btn btn-link"
-                      disabled={isOtpValid}
-                      onClick={handleResendOTP}
-                    >
-                      Resend OTP
-                    </button>
-                    <span>OTP valid for: {otpTimer}s</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary w-100 mb-2"
-                    onClick={handleVerifyOTP}
-                  >
-                    Verify OTP
-                  </button>
-                  <div className="text-center mt-2">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-secondary"
-                      onClick={() => setShowOTP(false)}
-                    >
-                      Change Email / Mobile
-                    </button>
-                  </div>
-                </form>
-              </>
-            ) : (
-              <>
-                <div className="tp-login-top text-center mb-30">
-                  <h3 className="tp-login-title">Reset Password</h3>
-                  <p>Enter your new password</p>
-                </div>
-                <form onSubmit={(e) => e.preventDefault()}>
-                  <div className="mb-3">
-                    <label htmlFor="newPassword" className="form-label">New Password</label>
-                    <div className="input-group">
-                      <input
-                        type={showNewPassword ? 'text' : 'password'}
-                        className="form-control"
-                        id="newPassword"
-                        value={formData.newPassword}
-                        onChange={handleChange}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={toggleNewPasswordVisibility}
-                      >
-                        {showNewPassword ? 'Hide' : 'Show'}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mb-3">
-                    <label htmlFor="confirmNewPassword" className="form-label">Confirm New Password</label>
-                    <div className="input-group">
-                      <input
-                        type={showConfirmNewPassword ? 'text' : 'password'}
-                        className="form-control"
-                        id="confirmNewPassword"
-                        value={formData.confirmNewPassword}
-                        onChange={handleChange}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={toggleConfirmNewPasswordVisibility}
-                      >
-                        {showConfirmNewPassword ? 'Hide' : 'Show'}
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary w-100"
-                    onClick={handleResetPassword}
-                  >
-                    Reset Password
-                  </button>
-                </form>
-              </>
-            )}
+    <AuthLayout panelTitle={panelTitle} panelSubtitle={panelSubtitle}>
+      {!showForgotPassword ? (
+        <>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Sign In
+            </h1>
+            <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
+              Don&apos;t have an account?{' '}
+              <Link to="/register" style={{ color: '#2874F0', fontWeight: 600, textDecoration: 'none' }}>
+                Create one free
+              </Link>
+            </p>
           </div>
-        </div>
-      </div>
-      <ToastContainer />
-    </div>
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="mb-3">
+              <label htmlFor="mobileNo" className="form-label" style={labelStyle}>
+                Mobile No / Email ID
+              </label>
+              <input
+                type="text"
+                className={`form-control ${errors.mobileNo ? 'is-invalid' : ''}`}
+                id="mobileNo"
+                placeholder="Enter 10-digit mobile number or email ID"
+                value={formData.mobileNo}
+                onChange={handleChange}
+                style={inputStyle}
+                required
+              />
+              {errors.mobileNo && <div className="invalid-feedback">{errors.mobileNo}</div>}
+            </div>
+
+            <div className="mb-2">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label htmlFor="password" className="form-label" style={{ ...labelStyle, marginBottom: 0 }}>
+                  Password
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-link p-0"
+                  style={{ fontSize: '12.5px', fontWeight: 600, color: '#2874F0', textDecoration: 'none' }}
+                  onClick={handleForgotPassword}
+                >
+                  Forgot Password?
+                </button>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className={`form-control ${errors.password ? 'is-invalid' : ''}`}
+                  id="password"
+                  placeholder="Enter your password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  style={{ ...inputStyle, paddingRight: '42px' }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#64748B',
+                    fontSize: '18px',
+                    cursor: 'pointer',
+                    padding: '4px',
+                  }}
+                >
+                  <i className={showPassword ? 'las la-eye-slash' : 'las la-eye'}></i>
+                </button>
+              </div>
+              {errors.password && (
+                <div className="invalid-feedback d-block">{errors.password}</div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              style={{ ...primaryBtnStyle, marginTop: '18px', opacity: submitting ? 0.7 : 1 }}
+              disabled={submitting}
+            >
+              {submitting ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+        </>
+      ) : !showOTP ? (
+        <>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Forgot Password
+            </h1>
+            <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
+              Enter your registered email or mobile number to receive a verification OTP.
+            </p>
+          </div>
+          <form onSubmit={(e) => e.preventDefault()}>
+            <div className="mb-3">
+              <label htmlFor="email" className="form-label" style={labelStyle}>
+                Email / Mobile No
+              </label>
+              <input
+                type="text"
+                className="form-control"
+                id="email"
+                placeholder="Enter registered email or 10-digit mobile number"
+                value={formData.email}
+                onChange={handleChange}
+                style={inputStyle}
+                required
+              />
+            </div>
+            <button type="button" style={primaryBtnStyle} onClick={handleGetOTP}>
+              Send OTP
+            </button>
+            <div className="text-center mt-3">
+              <button
+                type="button"
+                className="btn btn-link btn-sm"
+                style={{ color: '#2874F0', fontWeight: 600, textDecoration: 'none' }}
+                onClick={() => setShowForgotPassword(false)}
+              >
+                <i className="las la-arrow-left me-1"></i>
+                Back to Login
+              </button>
+            </div>
+          </form>
+        </>
+      ) : !showResetPassword ? (
+        <>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Verify OTP
+            </h1>
+            <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
+              Enter the OTP sent to your registered email or WhatsApp.
+            </p>
+          </div>
+          <form onSubmit={(e) => e.preventDefault()}>
+            <div className="mb-3">
+              <label htmlFor="otp" className="form-label" style={labelStyle}>OTP Code</label>
+              <input
+                type="text"
+                className="form-control"
+                id="otp"
+                placeholder="Enter 4-digit OTP"
+                value={formData.otp}
+                onChange={handleChange}
+                style={{ ...inputStyle, letterSpacing: '3px', fontWeight: 700 }}
+                required
+              />
+            </div>
+            <div className="d-flex justify-content-between align-items-center mb-3" style={{ fontSize: '13px' }}>
+              <button
+                type="button"
+                className="btn btn-link p-0"
+                style={{ color: '#2874F0', fontWeight: 600, textDecoration: 'none', fontSize: '13px' }}
+                disabled={isOtpValid}
+                onClick={handleResendOTP}
+              >
+                Resend OTP
+              </button>
+              <span style={{ color: '#64748B', fontWeight: 600 }}>Valid for: {otpTimer}s</span>
+            </div>
+            <button type="button" style={primaryBtnStyle} onClick={handleVerifyOTP}>
+              Verify OTP
+            </button>
+            <div className="text-center mt-3">
+              <button
+                type="button"
+                className="btn btn-link btn-sm"
+                style={{ color: '#64748B', textDecoration: 'none' }}
+                onClick={() => setShowOTP(false)}
+              >
+                Change Email / Mobile
+              </button>
+            </div>
+          </form>
+        </>
+      ) : (
+        <>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>
+              Reset Password
+            </h1>
+            <p style={{ fontSize: '13.5px', color: '#64748B', margin: 0 }}>
+              Choose a strong new password for your account.
+            </p>
+          </div>
+          <form onSubmit={(e) => e.preventDefault()}>
+            <div className="mb-3">
+              <label htmlFor="newPassword" className="form-label" style={labelStyle}>New Password</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  className="form-control"
+                  id="newPassword"
+                  placeholder="Enter new password"
+                  value={formData.newPassword}
+                  onChange={handleChange}
+                  style={{ ...inputStyle, paddingRight: '42px' }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={toggleNewPasswordVisibility}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#64748B',
+                    fontSize: '18px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <i className={showNewPassword ? 'las la-eye-slash' : 'las la-eye'}></i>
+                </button>
+              </div>
+            </div>
+            <div className="mb-3">
+              <label htmlFor="confirmNewPassword" className="form-label" style={labelStyle}>Confirm New Password</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showConfirmNewPassword ? 'text' : 'password'}
+                  className="form-control"
+                  id="confirmNewPassword"
+                  placeholder="Re-enter new password"
+                  value={formData.confirmNewPassword}
+                  onChange={handleChange}
+                  style={{ ...inputStyle, paddingRight: '42px' }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={toggleConfirmNewPasswordVisibility}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#64748B',
+                    fontSize: '18px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <i className={showConfirmNewPassword ? 'las la-eye-slash' : 'las la-eye'}></i>
+                </button>
+              </div>
+            </div>
+            <button type="button" style={primaryBtnStyle} onClick={handleResetPassword}>
+              Reset Password
+            </button>
+          </form>
+        </>
+      )}
+      <ToastContainer position="bottom-right" autoClose={2500} />
+    </AuthLayout>
   );
 }
 
